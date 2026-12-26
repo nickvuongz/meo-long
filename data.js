@@ -213,6 +213,7 @@ export const QUESTS = [
   { k: 'drop', d: n => `Thả ${n} bé vào hộp`, g: [80, 120, 200], r: 50 },
   { k: 'spare', d: n => `Qua ải khi còn dư ${n} lượt thả`, g: [6, 9, 12], r: 60 },
   { k: 'care', d: n => `Chăm bé mèo con ${n} lần`, g: [3, 5], r: 50 },
+  { k: 'mix', d: n => `Bế mèo tới chơi với bạn hoặc đồ vật ở nhà ${n} lần`, g: [3, 5, 8], r: 45 },
 ];
 
 // Thành tựu: v(S) trả về tiến độ, g mốc, r thưởng cá

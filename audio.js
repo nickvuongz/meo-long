@@ -31,6 +31,7 @@ export const pet = {
   bowl() { hiss(0.35, 0.16, 2600, 0.8); tone('sine', 1900, 1500, 0.18, 0.1, 0.05); for (let i = 0; i < 7; i++) hiss(0.03, 0.16, 2500 + Math.random() * 1800, 3, 0.04 + i * 0.035); },
   crunch() { for (let i = 0; i < 3; i++) hiss(0.035, 0.2, 1500 + Math.random() * 1700, 2.2, i * 0.035 + Math.random() * 0.02); }, lap() { tone('sine', 520, 880, 0.05, 0.11); hiss(0.05, 0.05, 3000, 1.5); },
   squeak() { tone('sine', 900 + Math.random() * 500, 1500 + Math.random() * 500, 0.06, 0.05); hiss(0.12, 0.05, 5200, 0.8); }, brush() { hiss(0.2, 0.09, 3800 + Math.random() * 900, 0.7); }, shower() { hiss(0.42, 0.10, 4600, 0.5); if (Math.random() < 0.5) tone('sine', 600 + Math.random() * 700, 1200, 0.04, 0.03); }, splash() { hiss(0.5, 0.2, 1500, 0.6); for (let i = 0; i < 5; i++) tone('sine', 380 + Math.random() * 420, 900 + Math.random() * 500, 0.07, 0.08, 0.05 + i * 0.06); },
+  card() { hiss(0.12, 0.2, 700, 0.9); hiss(0.08, 0.12, 1600, 1, 0.07); }, soft() { tone('sine', 150, 80, 0.08, 0.14); }, scratch() { hiss(0.09, 0.13, 2300 + Math.random() * 1500, 1.6); hiss(0.05, 0.08, 5200, 1, 0.03); }, slide() { hiss(0.12, 0.07, 3400, 2); tone('sine', 1500, 1350, 0.06, 0.05, 0.02); }, clack() { for (let i = 0; i < 4; i++) { tone('triangle', 1250 - i * 90, 900, 0.05, 0.2 / (i + 1), i * (0.13 - i * 0.022)); hiss(0.03, 0.18 / (i + 1), 2600, 1.4, i * (0.13 - i * 0.022)); } },
   pat() { tone('sine', 260, 120, 0.07, 0.22); hiss(0.05, 0.1, 1200, 1); }, yawn() { if (ac && on.s) voice('doi1', 0.86, 0.3); },
 };
 function synth(size, mood) { // dự phòng khi chưa tải được bản thu
@@ -59,6 +60,7 @@ export const snd = {
   crack() { hiss(0.12, 0.4, 3200, 1); tone('sine', 700, 200, 0.12, 0.2); },
   warn() { tone('sine', 420, 400, 0.12, 0.13); },
   pick() { tone('triangle', f(72), f(72), 0.2, 0.2); tone('triangle', f(79), f(79), 0.35, 0.2, 0.08); },
+  key() { const n = 60 + PENTA[Math.floor(Math.random() * 9)]; tone('triangle', f(n), f(n), 0.55, 0.16); tone('sine', f(n + 12), f(n + 12), 0.3, 0.05); },
   star() { [12, 16, 19, 24].forEach((n, i) => tone('sine', f(64 + n), f(64 + n), 0.5, 0.16, i * 0.09)); },
 };
 // nhạc nền: 4 hợp âm, giai điệu ngũ cung ngẫu nhiên, trống nhẹ

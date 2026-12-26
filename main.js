@@ -2,6 +2,7 @@
 import * as D from './data.js';
 import * as A from './art.js';
 import { Run, rng } from './run.js';
+import { Flock } from './home.js';
 import { snd, meow, purr, unlock, setAudio, pauseAudio } from './audio.js';
 
 const $ = id => document.getElementById(id), ic = A.icon, TAU = Math.PI * 2, KEY = 'meolong.v1', RKEY = 'meolong.run.v1';
@@ -76,20 +77,12 @@ function drawFx(dt) {
 }
 
 // ---------- nhà ----------
-let pets = [];
-function spawnHome() { const ids = Object.keys(S.own), pickd = []; while (pickd.length < Math.min(9, ids.length)) { const i = pick(ids); if (!pickd.includes(i)) pickd.push(i); } const y0 = room.fl + 42, y1 = Math.max(y0 + 30, room.H - ($('home').querySelector('.dock').offsetHeight + 12) / room.s - 40); pets = pickd.map(b => { const t = D.BREED[b].t, r = 23 + t * 2; const p = { b, x: 60 + Math.random() * (room.W - 120), y: y0 + Math.random() * (y1 - y0), r, c: new Float32Array(32).fill(r), v: new Float32Array(32), vx: 0, vy: 0, z: 0, st: 'sit', tm: Math.random() * 3, seed: Math.random(), happy: 0, fish: 0 }; return p; }); room.y0 = y0; room.y1 = y1; }
+let flock = null;
+function spawnHome() { room.y0 = room.fl + 42; room.y1 = Math.max(room.y0 + 30, room.H - ($('home').querySelector('.dock').offsetHeight + 12) / room.s - 40); if (!flock) flock = new Flock({ burst, say, buzz, prog, pat: patted, fish: n => { S.fish += n; homeBar(); }, view: () => [room.x, room.x + W / room.s], live: () => view === 'home' && $('ov').hidden }); flock.spawn(room, S); }
 function drawHome(dt, t) {
-  if (!drag) { room.x += room.vx * dt; room.vx *= Math.exp(-5 * dt); } room.x = Math.max(0, Math.min(room.W - W / room.s, room.x)); const k = room.s; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, -room.x * k * dpr, 0); g.setTransform(dpr * k, 0, 0, dpr * k, -room.x * k * dpr, 0);
-  for (const p of pets) {
-    p.tm -= dt; p.happy -= dt; if (p.tm <= 0) { const u = Math.random(); if (p.st !== 'walk' && u < 0.5) { p.st = 'walk'; p.tx = Math.max(40, Math.min(room.W - 40, p.x + (Math.random() - 0.5) * 420)); p.ty = room.y0 + Math.random() * (room.y1 - room.y0); p.tm = 9; p.ph = 0; } else { p.st = u < 0.72 ? 'sleep' : 'sit'; p.tm = 2.5 + Math.random() * 6; } }
-    let z = 0; if (p.st === 'walk') { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); p.ph += dt * 2.3; const h = p.ph % 1; if (d < 6 && h < 0.1) { p.st = 'sit'; p.tm = 1 + Math.random() * 4; } else if (h > 0.28) { const q = (h - 0.28) / 0.72; z = Math.sin(q * Math.PI) * 22; const v = Math.min(d, 85 * dt); if (d > 0) { p.x += dx / d * v; p.y += dy / d * v; } p.flip = dx < 0; p.air = 1; } else if (p.air) { p.air = 0; for (let i = 0; i < 32; i++) p.v[i] += (Math.abs(Math.cos(i / 32 * TAU)) - 0.6) * 130; } }
-    p.z = z; A.soften(p, z > 1 ? [] : [A.plane(Math.PI / 2, p.r * 0.84)], dt);
-  }
-  pets.sort((a, b) => a.y - b.y);
-  for (const p of pets) { const q = 1 - p.z / 60; g.fillStyle = 'rgba(70,20,40,.3)'; g.beginPath(); g.ellipse(p.x, p.y + p.r * 0.84, p.r * 0.95 * q, p.r * 0.22 * q, 0, 0, TAU); g.fill(); const lx = Math.max(-1, Math.min(1, (ptr.rx - p.x) / 160)), ly = Math.max(-1, Math.min(1, (ptr.ry - p.y) / 160)); A.drawCat(g, { ...p, y: p.y - p.z, scale: k * dpr, t, tail: 1, mood: p.happy > 0 ? 'happy' : p.st === 'sleep' ? 'sleep' : 'open', blink: (t + p.seed * 7) % 4.1 < 0.12, look: [lx, ly] }); }
-  drawFx(dt);
+  if ((flock.held || flock.grab) && ptr.cy != null) { const e = ptr.cx || 0, v = e < 46 ? -1 : e > W - 46 ? 1 : 0; if (v) { room.x += v * dt * 330; flock.move(e / room.s + room.x, ptr.cy / room.s, 1); } } else if (!drag) { room.x += room.vx * dt; room.vx *= Math.exp(-5 * dt); } room.x = Math.max(0, Math.min(room.W - W / room.s, room.x)); const k = room.s; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, -room.x * k * dpr, 0); g.setTransform(dpr * k, 0, 0, dpr * k, -room.x * k * dpr, 0); flock.frame(g, dt, t, k * dpr); drawFx(dt);
 }
-function pet(x, y) { for (const p of pets.slice().reverse()) if (Math.hypot(p.x - x, p.y - y) < p.r * 1.25) { p.happy = 1.6; p.st = 'sit'; p.tm = 2.5; for (let i = 0; i < 32; i++) p.v[i] += (Math.random() - 0.5) * 90 - Math.abs(Math.sin(i / 32 * TAU)) * 70; burst(p.x, p.y - p.r, 7, 95, { k: 'heart', c: ['#ff6f91', '#ff9db4', '#fff'], g: -60 }); Math.random() < 0.55 ? purr() : meow(D.BREED[p.b].t, 0.5); buzz(8); S.st.pet++; prog('pet'); if (Date.now() - p.fish > 45e3) { p.fish = Date.now(); S.fish++; say(p.x, p.y - p.r - 18, '+1 cá', 17, '#ffd25e'); homeBar(); } return true; } return false; }
+function patted(p) { burst(p.x, p.y - p.r, 7, 95, { k: 'heart', c: ['#ff6f91', '#ff9db4', '#fff'], g: -60 }); Math.random() < 0.5 ? purr() : meow(p.t, 0.5); buzz(8); S.st.pet++; prog('pet'); if (Date.now() - p.fish > 45e3) { p.fish = Date.now(); S.fish++; say(p.x, p.y - p.r - 18, '+1 cá', 17, '#ffd25e'); homeBar(); } }
 function homeBar() {
   $('hFish').textContent = fmt(Math.floor(S.fish)); $('hLvT').textContent = 'Sen ' + S.lv; $('hXp').style.width = Math.min(100, S.xp / D.xpNeed(S.lv) * 100) + '%';
   $('goPet').innerHTML = ic('cat') + 'Nuôi mèo'; const j = idleNow(); $('jar').hidden = j < 3; $('jar').innerHTML = ic('fish') + `Đàn mèo nhặt được ${j} cá`;
@@ -193,9 +186,9 @@ function night(b, ax, order, t) {
 // ---------- điều khiển ----------
 let claw = false, drag = null, keyMove = 0, session = 0, reminded = 0; const ptr = { rx: 400, ry: 300, down: false };
 const toBox = e => [(e.clientX - ox) / sc, (e.clientY - oy) / sc], toRoom = e => [e.clientX / room.s + room.x, e.clientY / room.s];
-cv.addEventListener('pointerdown', e => { unlock(); if (view === 'pet') { if (petM) petM.down(e); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (view === 'home') { const [x, y] = toRoom(e); drag = { x: e.clientX, rx: room.x, mv: 0, px: x, py: y, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (paused || !run) return; const [x, y] = toBox(e); if (claw) { if (run.doClaw(x, y)) claw = false; else if (y < -20 || x < -30 || x > run.box.W + 30) claw = false; return; } ptr.down = true; run.x = x; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } });
-cv.addEventListener('pointermove', e => { if (view === 'pet') { if (petM) petM.move(e); return; } if (view === 'home') { [ptr.rx, ptr.ry] = toRoom(e); if (drag) { const d = e.clientX - drag.x; drag.mv = Math.max(drag.mv, Math.abs(d)); const nx = drag.rx - d / room.s; room.vx = (nx - room.x) * 30; room.x = nx; } return; } if (run && (ptr.down || e.pointerType === 'mouse')) run.x = toBox(e)[0]; });
-const up = e => { if (view === 'pet') { if (petM) petM.up(e); return; } if (view === 'home') { if (drag && drag.mv < 9 && e.type === 'pointerup') { room.vx = 0; pet(drag.px, drag.py); } drag = null; return; } if (ptr.down && run && !paused && e.type === 'pointerup') { run.x = toBox(e)[0]; run.drop(); } ptr.down = false; };
+cv.addEventListener('pointerdown', e => { unlock(); if (view === 'pet') { if (petM) petM.down(e); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (view === 'home') { const [x, y] = toRoom(e); ptr.cx = e.clientX; ptr.cy = e.clientY; if (flock.down(x, y)) { drag = { x: e.clientX, y: e.clientY, cat: 1, mv: 0, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } drag = { x: e.clientX, rx: room.x, mv: 0, px: x, py: y, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (paused || !run) return; const [x, y] = toBox(e); if (claw) { if (run.doClaw(x, y)) claw = false; else if (y < -20 || x < -30 || x > run.box.W + 30) claw = false; return; } ptr.down = true; run.x = x; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } });
+cv.addEventListener('pointermove', e => { if (view === 'pet') { if (petM) petM.move(e); return; } if (view === 'home') { [ptr.rx, ptr.ry] = toRoom(e); ptr.cx = e.clientX; ptr.cy = e.clientY; if (drag && drag.cat) { drag.mv = Math.max(drag.mv, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); if (drag.mv > 9) { flock.move(ptr.rx, ptr.ry, Math.max(0.008, (e.timeStamp - (drag.lt || e.timeStamp - 16)) / 1000)); drag.lt = e.timeStamp; } return; } flock.ptr.x = ptr.rx; flock.ptr.y = ptr.ry; if (drag) { const d = e.clientX - drag.x; drag.mv = Math.max(drag.mv, Math.abs(d)); const nx = drag.rx - d / room.s; room.vx = (nx - room.x) * 30; room.x = nx; } return; } if (run && (ptr.down || e.pointerType === 'mouse')) run.x = toBox(e)[0]; });
+const up = e => { if (view === 'pet') { if (petM) petM.up(e); return; } if (view === 'home') { if (drag && drag.cat) flock.up(ptr.rx, ptr.ry, drag.mv <= 9); drag = null; return; } if (ptr.down && run && !paused && e.type === 'pointerup') { run.x = toBox(e)[0]; run.drop(); } ptr.down = false; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 document.addEventListener('pointerdown', unlock, true); document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -285,7 +278,7 @@ async function openPet() {
   try {
     const m = await import('./pet.js'); if (!S.pet) S.pet = m.freshPet(); S.pet = { ...m.freshPet(), ...S.pet }; $('pet').hidden = false; $('c3').hidden = false;
     if (!petM) { const o = $('c3'), n = o.cloneNode(); o.replaceWith(n); n.addEventListener('webglcontextlost', e => { e.preventDefault(); petM = null; if (view === 'pet') { home(); toast('Máy vừa tạm ngắt hình 3D, bạn mở lại Nuôi mèo nhé'); } }); }
-    if (!petM) petM = new m.PetMode({ S: () => S, persist, burst, say, fx: drawFx, g2: () => g, toast, buzz, prog, home, ov, cats, today });
+    if (!petM) petM = new m.PetMode({ S: () => S, persist, burst, say, fx: drawFx, g2: () => g, toast, buzz, prog, home, ov, cats, today, close: closeOv });
     view = 'pet'; parts = []; floats = []; $('home').hidden = true; petM.enter(); persist(0);
   } catch (e) { console.warn(e); $('pet').hidden = true; $('c3').hidden = true; toast(/webgl/i.test(e.message) ? 'Máy này chưa mở được bé mèo 3D' : 'Chưa tải được bé mèo, bạn thử lại nhé'); view = 'home'; homeBar(); }
   petL = 0;
@@ -302,5 +295,5 @@ function boot(d) {
   document.fonts?.ready.then(() => layout()); window.claude?.hot?.snapshot?.(() => ({ S, R: run && run.state !== 'over' ? run.save() : null, play: view === 'play' }));
 }
 window.__game = { // dùng khi thử nghiệm
-   get run() { return run; }, get S() { return S; }, get pet() { return petM; }, openPet, ev, home, setS(s) { S = fill(s); home(); }, start };
+   get run() { return run; }, get S() { return S; }, get pet() { return petM; }, get flock() { return flock; }, drawHome, get room() { return room; }, openPet, ev, home, setS(s) { S = fill(s); home(); }, start };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
