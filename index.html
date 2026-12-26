@@ -226,6 +226,6 @@ label.sw{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer
 <div id="ov" hidden><div id="card" role="dialog" aria-modal="true" aria-labelledby="ovT"></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="main.js"></script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>{const s=navigator.serviceWorker,had=s.controller,E=i=>document.getElementById(i);let nw=0;const go=()=>{if(nw&&E('ov').hidden&&getComputedStyle(E('home')).display!=='none'&&getComputedStyle(E('home')).visibility!=='hidden')location.reload()};s.addEventListener('controllerchange',()=>{if(had){nw=1;go();setInterval(go,1500)}});s.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>document.hidden||r.update().catch(()=>{}))).catch(()=>{})});navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})</script>
 </body>
 </html>
