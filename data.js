@@ -212,6 +212,7 @@ export const QUESTS = [
   { k: 'pet', d: n => `Vuốt ve mèo ở nhà ${n} lần`, g: [10, 15], r: 35 },
   { k: 'drop', d: n => `Thả ${n} bé vào hộp`, g: [80, 120, 200], r: 50 },
   { k: 'spare', d: n => `Qua ải khi còn dư ${n} lượt thả`, g: [6, 9, 12], r: 60 },
+  { k: 'care', d: n => `Chăm bé mèo con ${n} lần`, g: [3, 5], r: 50 },
 ];
 
 // Thành tựu: v(S) trả về tiến độ, g mốc, r thưởng cá
@@ -232,6 +233,7 @@ export const ACHS = [
   ...[[12, 'Nhà Mới', 200], [36, 'Tổ Ấm', 700], [60, 'Cung Điện Mèo', 2500]].map(([g, n, r], i) => A('d' + i, n, `Tổng cấp nội thất đạt ${g}`, g, r, S => Object.values(S.decor).reduce((a, b) => a + b, 0))),
   ...[[5000, 'Thư Thái', 60], [15000, 'Thiền Sư', 250], [40000, 'Tâm Như Nước', 800]].map(([g, n, r], i) => A('z' + i, n, `Đạt ${g.toLocaleString('vi-VN')} điểm ở chế độ Thư giãn`, g, r, S => S.st.zen)),
   ...[[1, 'Thêm Ván Nữa Thôi', 50], [10, 'Ủa Trời Sáng Rồi', 400], [40, 'Bốn Mươi Giờ', 2000]].map(([g, n, r], i) => A('h' + i, n, `Chơi ${g} giờ`, g, r, S => Math.floor(S.sec / 360) / 10)),
+  ...[[3, 'Bạn Thân Bốn Chân', 80], [8, 'Hiểu Nhau Từng Tiếng Meo', 300], [15, 'Người Một Nhà', 1000]].map(([g, n, r], i) => A('p' + i, n, `Thân thiết cấp ${g} với bé mèo con`, g, r, S => S.pet ? S.pet.lv : 0)),
 ];
 
 export const xpNeed = lv => Math.round(40 + 22 * Math.pow(lv, 1.22));

@@ -15,7 +15,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---------- tiến trình ----------
 const fresh = () => ({
   v: 1, epoch: 0, rev: 0, sec: 0, fish: 60, xp: 0, lv: 1, own: Object.fromEntries(D.DEFAULT_TEAM.map(i => [i, 1])), team: D.DEFAULT_TEAM.slice(), decor: {}, ach: {}, won: {}, box: 'carton', bac: 1,
-  st: { merges: 0, runs: 0, wins: 0, combo: 0, maxT: 0, bang: 0, maxR: 0, zen: 0, best: 0, boss: 0, drops: 0, pet: 0, fish: 0 }, quests: [], strays: [], daily: 0, set: { s: 1, m: 1, v: 1, n: 0, g: 1, b: 1 }, tut: 0, seen: Date.now(),
+  st: { merges: 0, runs: 0, wins: 0, combo: 0, maxT: 0, bang: 0, maxR: 0, zen: 0, best: 0, boss: 0, drops: 0, pet: 0, fish: 0 }, quests: [], strays: [], daily: 0, set: { s: 1, m: 1, v: 1, n: 0, g: 1, b: 1 }, tut: 0, seen: Date.now(), pet: null,
 });
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* chỉ mất bản lưu tại máy */ } };
@@ -54,7 +54,7 @@ function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.client
 const layer = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; };
 const room = { s: 1, W: 800, H: 700, fl: 400, x: 0, vx: 0 };
 function layout() {
-  if (!W) return;
+  if (!W) return; if (view === 'pet') { if (petM) petM.size(); return; }
   if (view === 'play' && run) {
     const r = $('stage').getBoundingClientRect(), b = run.box, top = 158, side = 40, bot = 34; sc = Math.min(r.width / (b.W + side * 2 - (r.width < 460 ? 22 : 0)), r.height / (b.H + top + bot), 1.5);
     ox = r.left + (r.width - b.W * sc) / 2; oy = r.bottom - (b.H + bot) * sc - Math.max(0, (r.height - (b.H + top + bot) * sc) / 2); let x;[bg, x] = layer(); const base = oy + (b.H + 8) * sc; A.drawPlayBg(x, W, H, base, hour);
@@ -92,13 +92,13 @@ function drawHome(dt, t) {
 function pet(x, y) { for (const p of pets.slice().reverse()) if (Math.hypot(p.x - x, p.y - y) < p.r * 1.25) { p.happy = 1.6; p.st = 'sit'; p.tm = 2.5; for (let i = 0; i < 32; i++) p.v[i] += (Math.random() - 0.5) * 90 - Math.abs(Math.sin(i / 32 * TAU)) * 70; burst(p.x, p.y - p.r, 7, 95, { k: 'heart', c: ['#ff6f91', '#ff9db4', '#fff'], g: -60 }); Math.random() < 0.55 ? purr() : meow(D.BREED[p.b].t, 0.5); buzz(8); S.st.pet++; prog('pet'); if (Date.now() - p.fish > 45e3) { p.fish = Date.now(); S.fish++; say(p.x, p.y - p.r - 18, '+1 cá', 17, '#ffd25e'); homeBar(); } return true; } return false; }
 function homeBar() {
   $('hFish').textContent = fmt(Math.floor(S.fish)); $('hLvT').textContent = 'Sen ' + S.lv; $('hXp').style.width = Math.min(100, S.xp / D.xpNeed(S.lv) * 100) + '%';
-  const j = idleNow(); $('jar').hidden = j < 3; $('jar').innerHTML = ic('fish') + `Đàn mèo nhặt được ${j} cá`;
+  $('goPet').innerHTML = ic('cat') + 'Nuôi mèo'; const j = idleNow(); $('jar').hidden = j < 3; $('jar').innerHTML = ic('fish') + `Đàn mèo nhặt được ${j} cá`;
   const q = S.quests.slice().sort((a, b) => b.n / b.g - a.n / a.g)[0]; if (q) $('hQ').innerHTML = ic(q.n >= q.g ? 'star' : 'list') + `<span>${qText(q)}</span>` + (q.n >= q.g ? `<b class="pr" style="color:var(--pinkd)">Nhận ${qPay(q)} ${ic('fish')}</b>` : `<div class="m"><i style="width:${q.n / q.g * 100}%"></i></div><b>${q.n}/${q.g}</b>`);
   const old = load(RKEY); $('go').innerHTML = ic('play') + (run || old ? `Chơi tiếp ải ${(run || old).round}` : 'Chơi');
   const cut = S.decor.cua || 0, can = { adopt: S.strays.filter(i => D.catPrice(D.BREED[i], S.own[i] || 0, cut) <= S.fish).length, decor: D.DECOR.filter(d => (S.decor[d.id] || 0) < 5 && D.decorCost(d, S.decor[d.id] || 0) <= S.fish).length, book: bookCount(), team: 0 };
   document.querySelectorAll('nav button').forEach(b => { b.querySelector('.dot')?.remove(); const n = can[b.dataset.s]; if (n) b.insertAdjacentHTML('beforeend', `<span class="dot">${n}</span>`); });
 }
-function home() { view = 'home'; $('home').hidden = false; $('play').hidden = true; $('tip').hidden = true; $('banner').hidden = true; if (S.strays.length < 3) strays(); while (S.quests.length < 3) S.quests.push(newQuest()); if (!S.jar) S.jar = Date.now(); hour = new Date().getHours() + new Date().getMinutes() / 60; parts = []; floats = []; closeOv(); layout(); homeBar(); }
+function home() { if (view === 'pet' && petM) { petM.leave(); persist(); } view = 'home'; $('home').hidden = false; $('play').hidden = true; $('pet').hidden = true; $('c3').hidden = true; $('tip').hidden = true; $('banner').hidden = true; if (S.strays.length < 3) strays(); while (S.quests.length < 3) S.quests.push(newQuest()); if (!S.jar) S.jar = Date.now(); hour = new Date().getHours() + new Date().getMinutes() / 60; parts = []; floats = []; closeOv(); layout(); homeBar(); }
 
 // ---------- chơi ----------
 const buzz = n => { if (S.set.v && navigator.vibrate) try { navigator.vibrate(n); } catch (e) { /* máy không rung */ } };
@@ -107,7 +107,7 @@ const put = (id, v, html) => { if (shown[id] !== v) { shown[id] = v; html ? $(id
 function start(o) {
   const first = !S.st.runs && !S.tut; run = new Run({ ...o, team: S.team.slice(), own: { ...S.own }, decor: { ...S.decor }, lv: S.lv, on: ev }); enter(); if (first) { run.cur = { t: 1, gold: 0 }; run.q[0] = { t: 1, gold: 0 }; run.q[1] = { t: 2, gold: 0 }; tip(0); } saveRun();
 }
-function enter() { view = 'play'; run.on = ev; paused = false; shown = {}; disp = run.score; flying = []; parts = []; floats = []; claw = false; $('home').hidden = true; $('play').hidden = false; $('tip').hidden = true; closeOv(); size(); hud(); perksRow(); best0 = S.st.maxT; if (run.state === 'pick') cleared(run.lastClear || { fish: 0, left: 0 }); else round({ r: run.round, boss: run.boss }); }
+function enter() { view = 'play'; $('pet').hidden = true; $('c3').hidden = true; run.on = ev; paused = false; shown = {}; disp = run.score; flying = []; parts = []; floats = []; claw = false; $('home').hidden = true; $('play').hidden = false; $('tip').hidden = true; closeOv(); size(); hud(); perksRow(); best0 = S.st.maxT; if (run.state === 'pick') cleared(run.lastClear || { fish: 0, left: 0 }); else round({ r: run.round, boss: run.boss }); }
 const TIPS = ['Kéo ngang để ngắm, thả tay để bé rơi', 'Hai bé giống hệt nhau chạm nhau sẽ nhập thành bé to hơn', 'Lấp đầy thanh vàng trước khi hết lượt thả'];
 function tip(i) { S.tut = i; const e = $('tip'); e.hidden = i >= TIPS.length || i < 0; if (!e.hidden) e.textContent = TIPS[i]; }
 let bT = 0; function banner(a, b, ms = 2300) { const e = $('banner'); e.hidden = true; void e.offsetWidth; e.innerHTML = `<b>${a}</b>${b ? `<span>${b}</span>` : ''}`; e.hidden = false; clearTimeout(bT); bT = setTimeout(() => { e.hidden = true; }, ms); }
@@ -152,7 +152,7 @@ function ev(e, d) {
 
 let last = 0, acc = 0, dark = null;
 function frame(ts) {
-  requestAnimationFrame(frame); const dt = Math.min(0.05, (ts - last) / 1000 || 0.016), t = ts / 1000; last = ts; if (!bg || document.hidden) return;
+  requestAnimationFrame(frame); const dt = Math.min(0.05, (ts - last) / 1000 || 0.016), t = ts / 1000; last = ts; if (!bg || document.hidden) return; if (view === 'pet') { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, 0, 0); if (petM && $('ov').hidden) { petM.frame(dt, t); session += dt; S.sec += dt; } return; }
   if (view === 'home') { drawHome(dt, t); return; }
   if (!run) return; const live = !paused && $('ov').hidden;
   if (live) { if (!keyMove) { /* con trỏ điều khiển trực tiếp */ } else run.x = Math.max(0, Math.min(run.box.W, run.x + keyMove * 420 * dt)); slow = Math.max(0, slow - dt); run.update(dt * (slow > 0 ? 0.35 : 1)); if (run) { S.sec += dt; session += dt; } }
@@ -193,9 +193,9 @@ function night(b, ax, order, t) {
 // ---------- điều khiển ----------
 let claw = false, drag = null, keyMove = 0, session = 0, reminded = 0; const ptr = { rx: 400, ry: 300, down: false };
 const toBox = e => [(e.clientX - ox) / sc, (e.clientY - oy) / sc], toRoom = e => [e.clientX / room.s + room.x, e.clientY / room.s];
-cv.addEventListener('pointerdown', e => { unlock(); if (view === 'home') { const [x, y] = toRoom(e); drag = { x: e.clientX, rx: room.x, mv: 0, px: x, py: y, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (paused || !run) return; const [x, y] = toBox(e); if (claw) { if (run.doClaw(x, y)) claw = false; else if (y < -20 || x < -30 || x > run.box.W + 30) claw = false; return; } ptr.down = true; run.x = x; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } });
-cv.addEventListener('pointermove', e => { if (view === 'home') { [ptr.rx, ptr.ry] = toRoom(e); if (drag) { const d = e.clientX - drag.x; drag.mv = Math.max(drag.mv, Math.abs(d)); const nx = drag.rx - d / room.s; room.vx = (nx - room.x) * 30; room.x = nx; } return; } if (run && (ptr.down || e.pointerType === 'mouse')) run.x = toBox(e)[0]; });
-const up = e => { if (view === 'home') { if (drag && drag.mv < 9 && e.type === 'pointerup') { room.vx = 0; pet(drag.px, drag.py); } drag = null; return; } if (ptr.down && run && !paused && e.type === 'pointerup') { run.x = toBox(e)[0]; run.drop(); } ptr.down = false; };
+cv.addEventListener('pointerdown', e => { unlock(); if (view === 'pet') { if (petM) petM.down(e); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (view === 'home') { const [x, y] = toRoom(e); drag = { x: e.clientX, rx: room.x, mv: 0, px: x, py: y, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } return; } if (paused || !run) return; const [x, y] = toBox(e); if (claw) { if (run.doClaw(x, y)) claw = false; else if (y < -20 || x < -30 || x > run.box.W + 30) claw = false; return; } ptr.down = true; run.x = x; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* bỏ qua */ } });
+cv.addEventListener('pointermove', e => { if (view === 'pet') { if (petM) petM.move(e); return; } if (view === 'home') { [ptr.rx, ptr.ry] = toRoom(e); if (drag) { const d = e.clientX - drag.x; drag.mv = Math.max(drag.mv, Math.abs(d)); const nx = drag.rx - d / room.s; room.vx = (nx - room.x) * 30; room.x = nx; } return; } if (run && (ptr.down || e.pointerType === 'mouse')) run.x = toBox(e)[0]; });
+const up = e => { if (view === 'pet') { if (petM) petM.up(e); return; } if (view === 'home') { if (drag && drag.mv < 9 && e.type === 'pointerup') { room.vx = 0; pet(drag.px, drag.py); } drag = null; return; } if (ptr.down && run && !paused && e.type === 'pointerup') { run.x = toBox(e)[0]; run.drop(); } ptr.down = false; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 document.addEventListener('pointerdown', unlock, true); document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -275,12 +275,25 @@ const SW = [['s', 'Tiếng mèo và hiệu ứng'], ['m', 'Nhạc nền'], ['v',
 const toggles = () => `<div class="box">${SW.map(([k, n]) => `<label class="sw" for="sw-${k}"><span>${n}</span><input type="checkbox" id="sw-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join('')}</div>`;
 const applySet = () => setAudio(S.set.s, S.set.m);
 const wire = () => SW.forEach(([k]) => { $('sw-' + k).onchange = e => { S.set[k] = e.target.checked ? 1 : 0; shown.nx = ''; applySet(); persist(0); }; });
-function settings() { ov('Cài đặt', toggles() + `<div class="box"><span class="t">Phím tắt trên máy tính</span><p class="mut">Mũi tên trái phải để ngắm, phím cách để thả. 1 lắc hộp, 2 đổi mèo, 3 nhấc gáy, P tạm dừng.</p></div><div class="box"><span class="t">Lưu tiến trình</span><p class="mut">${cloud && cloudOk ? 'Đang lưu theo tài khoản Claude của bạn, mở trên máy khác vẫn còn.' : 'Đang lưu trong trình duyệt này.'}</p></div><button id="rs">Xóa hết, chơi lại từ đầu</button>`); wire(); let sure = 0; $('rs').onclick = () => { if (sure++ < 1) { $('rs').textContent = 'Mất toàn bộ mèo và cá. Chạm lần nữa để xóa'; $('rs').className = 'hot'; return; } const e = S.epoch + 1; S = fresh(); S.epoch = e; run = null; store(RKEY, null); persist(); home(); }; }
+function settings() { ov('Cài đặt', toggles() + `<div class="box"><span class="t">Phím tắt trên máy tính</span><p class="mut">Mũi tên trái phải để ngắm, phím cách để thả. 1 lắc hộp, 2 đổi mèo, 3 nhấc gáy, P tạm dừng.</p></div><div class="box"><span class="t">Tiếng mèo</span><p class="mut">Cắt từ bản thu mèo thật trên Freesound của peridactyloptrix, philsapphire, tuberatanka, Jeanine2012 (CC0) và Kyster, dobroide, telesik (CC BY 3.0), đã nâng cao độ.</p></div><div class="box"><span class="t">Lưu tiến trình</span><p class="mut">${cloud && cloudOk ? 'Đang lưu theo tài khoản Claude của bạn, mở trên máy khác vẫn còn.' : 'Đang lưu trong trình duyệt này.'}</p></div><button id="rs">Xóa hết, chơi lại từ đầu</button>`); wire(); let sure = 0; $('rs').onclick = () => { if (sure++ < 1) { $('rs').textContent = 'Mất toàn bộ mèo và cá. Chạm lần nữa để xóa'; $('rs').className = 'hot'; return; } const e = S.epoch + 1; S = fresh(); S.epoch = e; run = null; store(RKEY, null); persist(); home(); }; }
 function claimJar(quiet) { const n = idleNow(); S.jar = Date.now(); S.fish += n; S.st.fish += n; persist(); if (!quiet && n) { snd.fish(); burst((W / 2) / room.s + room.x, room.H * 0.4, 20, 260, { c: ['#ffd25e', '#fff'], k: 'star' }); toast(`Nhận ${n} cá đàn mèo nhặt giúp`); homeBar(); } }
+
+// ---------- nuôi mèo (tải khi cần) ----------
+let petM = null, petL = 0;
+async function openPet() {
+  if (petL) return; petL = 1; unlock(); snd.tap(); $('goPet').innerHTML = ic('cat') + 'Chờ bé…';
+  try {
+    const m = await import('./pet.js'); if (!S.pet) S.pet = m.freshPet(); S.pet = { ...m.freshPet(), ...S.pet }; $('pet').hidden = false; $('c3').hidden = false;
+    if (!petM) { const o = $('c3'), n = o.cloneNode(); o.replaceWith(n); n.addEventListener('webglcontextlost', e => { e.preventDefault(); petM = null; if (view === 'pet') { home(); toast('Máy vừa tạm ngắt hình 3D, bạn mở lại Nuôi mèo nhé'); } }); }
+    if (!petM) petM = new m.PetMode({ S: () => S, persist, burst, say, fx: drawFx, g2: () => g, toast, buzz, prog, home, ov, cats, today });
+    view = 'pet'; parts = []; floats = []; $('home').hidden = true; petM.enter(); persist(0);
+  } catch (e) { console.warn(e); $('pet').hidden = true; $('c3').hidden = true; toast(/webgl/i.test(e.message) ? 'Máy này chưa mở được bé mèo 3D' : 'Chưa tải được bé mèo, bạn thử lại nhé'); view = 'home'; homeBar(); }
+  petL = 0;
+}
 
 // ---------- khởi động ----------
 $('hFishI').innerHTML = ic('fish'); $('bSet').innerHTML = ic('gear'); $('bPause').innerHTML = ic('pause'); document.querySelectorAll('nav button').forEach((b, i) => { b.querySelector('.x').outerHTML = ic(['door', 'cat', 'sofa', 'cup'][i]); b.onclick = () => { snd.tap(); ({ adopt, team, decor, book })[b.dataset.s](); }; });
-$('bSet').onclick = settings; $('hQ').onclick = () => book(); $('jar').onclick = () => claimJar();
+$('goPet').onclick = openPet; $('bSet').onclick = settings; $('hQ').onclick = () => book(); $('jar').onclick = () => claimJar();
 $('go').onclick = () => { unlock(); const o = load(RKEY); if (o && !run) { try { run = Run.load(o, ev); enter(); return; } catch (e) { run = null; store(RKEY, null); } } snd.tap(); if (!S.st.runs) start({ mode: 'trip', box: 'carton', bac: 1 }); else setup(); };
 document.addEventListener('visibilitychange', () => { pauseAudio(document.hidden); if (document.hidden) { if (run) saveRun(); persist(0); flush(); if (run && view === 'play' && $('ov').hidden) pauseMenu(); } });
 addEventListener('pagehide', () => { if (run) saveRun(); store(KEY, S); }); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 350)); document.addEventListener('gesturestart', e => e.preventDefault()); setInterval(() => { if (view === 'home' && $('ov').hidden) homeBar(); else if (run) persist(0); }, 20000);
@@ -289,5 +302,5 @@ function boot(d) {
   document.fonts?.ready.then(() => layout()); window.claude?.hot?.snapshot?.(() => ({ S, R: run && run.state !== 'over' ? run.save() : null, play: view === 'play' }));
 }
 window.__game = { // dùng khi thử nghiệm
-   get run() { return run; }, get S() { return S; }, ev, home, setS(s) { S = fill(s); home(); }, start };
+   get run() { return run; }, get S() { return S; }, get pet() { return petM; }, openPet, ev, home, setS(s) { S = fill(s); home(); }, start };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);

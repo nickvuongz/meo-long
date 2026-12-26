@@ -9,24 +9,41 @@ export function unlock() {
     sfx = ac.createGain(); sfx.gain.value = on.s ? 0.55 : 0; sfx.connect(out); mus = ac.createGain(); mus.gain.value = on.m ? 0.2 : 0;
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; mus.connect(lp); lp.connect(out);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    nextT = ac.currentTime + 0.1; timer = setInterval(sched, 120);
+    loadVoices(); nextT = ac.currentTime + 0.1; timer = setInterval(sched, 120);
   } catch (e) { ac = null; }
 }
 export function setAudio(s, m) { on = { s, m }; if (!ac) return; sfx.gain.setTargetAtTime(s ? 0.55 : 0, ac.currentTime, 0.05); mus.gain.setTargetAtTime(m ? 0.2 : 0, ac.currentTime, 0.3); }
 export function pauseAudio(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => {}); }
 function tone(type, a, b, dur, vol, t = 0, dst = sfx) { if (!ac) return; const T = ac.currentTime + t, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, T); o.frequency.exponentialRampToValueAtTime(Math.max(20, b), T + dur); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(vol, T + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, T + dur); o.connect(g); g.connect(dst); o.start(T); o.stop(T + dur + 0.02); }
 function hiss(dur, vol, freq, q = 1, t = 0, type = 'bandpass', dst = sfx) { if (!ac) return; const T = ac.currentTime + t, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = freq; b.Q.value = q; g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0008, T + dur); s.connect(b); b.connect(g); g.connect(dst); s.start(T, Math.random() * 0.5); s.stop(T + dur); }
-export function meow(size = 3, mood = 0) { // size 0..10: bé tí tới khổng lồ
+// Tiếng mèo: bản thu mèo thật, nâng lên giọng mèo con. Nguồn ghi trong sfx/NGUON.txt
+const V = {}, NAMES = ['meo1', 'meo2', 'meo3', 'meo4', 'meo5', 'meo6', 'meo7', 'meo8', 'meo9', 'meo10', 'doi1', 'doi2', 'brr1', 'brr2']; let lastM = 0, lastN = '', pu = null, puW = 0;
+function loadVoices() { const get = (n, f) => fetch(new URL('sfx/' + f, import.meta.url)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.012) i++; V[n] = { b, o: n === 'gu' ? 0 : Math.max(0, i / b.sampleRate - 0.004) }; }).catch(() => {}); NAMES.forEach(n => get(n, n + '.mp3')); get('gu', 'gu.wav'); }
+function voice(n, rate, vol) { const v = V[n]; if (!v) return false; const T = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), sh = ac.createBiquadFilter(); s.buffer = v.b; s.playbackRate.value = rate; g.gain.value = vol; sh.type = 'highshelf'; sh.frequency.value = 5200; sh.gain.value = -4; s.connect(sh); sh.connect(g); g.connect(sfx); s.start(T, v.o); return true; }
+const any = a => { let n; do n = a[Math.floor(Math.random() * a.length)]; while (n === lastN && a.length > 1); return lastN = n; };
+export function meow(size = 3, mood = 0) { // size 0..10: bé tí tới khổng lồ, mood > 0: hớn hở
+  if (!ac || !on.s || ac.currentTime - lastM < 0.16) return; lastM = ac.currentTime; const r = 1.2 * Math.pow(0.948, size) * (1 + mood * 0.06) * (0.96 + Math.random() * 0.08), short = size < 3 || mood > 0.7; if (!voice(any(short ? ['meo5', 'meo7', 'meo8', 'meo9', 'meo10', 'meo4', 'meo2'] : NAMES.slice(0, 10)), r, 0.62 + size * 0.03)) synth(size, mood);
+}
+export function brr(v = 1) { if (!ac || !on.s || ac.currentTime - lastM < 0.12) return; lastM = ac.currentTime; voice(any(['brr1', 'brr2']), 0.98 + Math.random() * 0.16, 0.6 * v); }
+export function cry() { if (!ac || !on.s) return; lastM = ac.currentTime; voice(any(['doi1', 'doi2', 'meo3']), 1.02 + Math.random() * 0.1, 0.66); }
+export function purring(v) { if (!ac || !V.gu) return; if (!on.s) v = 0; if (v > 0.01 && !pu) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = V.gu.b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(sfx); s.start(); pu = { s, g }; } if (pu && Math.abs(v - puW) > 0.02) { puW = v; pu.g.gain.setTargetAtTime(v * 1.5, ac.currentTime, 0.18); } if (pu && v <= 0.01 && puW <= 0.02) { const o = pu; pu = null; puW = 0; o.g.gain.setTargetAtTime(0, ac.currentTime, 0.2); o.s.stop(ac.currentTime + 1); } }
+export const pet = {
+  bowl() { hiss(0.35, 0.16, 2600, 0.8); tone('sine', 1900, 1500, 0.18, 0.1, 0.05); for (let i = 0; i < 7; i++) hiss(0.03, 0.16, 2500 + Math.random() * 1800, 3, 0.04 + i * 0.035); },
+  crunch() { for (let i = 0; i < 3; i++) hiss(0.035, 0.2, 1500 + Math.random() * 1700, 2.2, i * 0.035 + Math.random() * 0.02); }, lap() { tone('sine', 520, 880, 0.05, 0.11); hiss(0.05, 0.05, 3000, 1.5); },
+  squeak() { tone('sine', 900 + Math.random() * 500, 1500 + Math.random() * 500, 0.06, 0.05); hiss(0.12, 0.05, 5200, 0.8); }, brush() { hiss(0.2, 0.09, 3800 + Math.random() * 900, 0.7); }, shower() { hiss(0.42, 0.10, 4600, 0.5); if (Math.random() < 0.5) tone('sine', 600 + Math.random() * 700, 1200, 0.04, 0.03); }, splash() { hiss(0.5, 0.2, 1500, 0.6); for (let i = 0; i < 5; i++) tone('sine', 380 + Math.random() * 420, 900 + Math.random() * 500, 0.07, 0.08, 0.05 + i * 0.06); },
+  pat() { tone('sine', 260, 120, 0.07, 0.22); hiss(0.05, 0.1, 1200, 1); }, yawn() { if (ac && on.s) voice('doi1', 0.86, 0.3); },
+};
+function synth(size, mood) { // dự phòng khi chưa tải được bản thu
   if (!ac || !on.s) return; const T = ac.currentTime, base = 760 * Math.pow(0.885, size) * (0.94 + Math.random() * 0.12), dur = 0.24 + size * 0.032, o = ac.createOscillator(), g = ac.createGain(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), v = ac.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(base * 0.8, T); o.frequency.linearRampToValueAtTime(base * (1.2 + mood * 0.2), T + dur * 0.35); o.frequency.exponentialRampToValueAtTime(base * (0.72 + mood * 0.3), T + dur);
   const k = Math.pow(0.95, size); a.type = b.type = 'bandpass'; a.Q.value = 5; b.Q.value = 7; a.frequency.setValueAtTime(500 * k, T); a.frequency.linearRampToValueAtTime(1150 * k, T + dur * 0.4); a.frequency.linearRampToValueAtTime(560 * k, T + dur); b.frequency.setValueAtTime(2500 * k, T); b.frequency.linearRampToValueAtTime(1900 * k, T + dur * 0.5); b.frequency.linearRampToValueAtTime(1000 * k, T + dur);
   g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(0.5, T + 0.05); g.gain.setValueAtTime(0.5, T + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.001, T + dur); v.gain.value = 0.8; o.connect(a); o.connect(b); a.connect(g); b.connect(v); v.connect(g); g.connect(sfx); o.start(T); o.stop(T + dur + 0.02);
 }
-export function purr() { if (!ac || !on.s) return; const T = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); s.buffer = noise; s.loop = true; b.type = 'lowpass'; b.frequency.value = 190; l.frequency.value = 25; lg.gain.value = 0.55; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(0.7, T + 0.15); g.gain.linearRampToValueAtTime(0, T + 1.1); l.connect(lg); lg.connect(g.gain); s.connect(b); b.connect(g); g.connect(sfx); s.start(T); l.start(T); s.stop(T + 1.15); l.stop(T + 1.15); }
+let pT; export function purr() { purring(0.8); clearTimeout(pT); pT = setTimeout(() => purring(0), 1300); }
 export const snd = {
   drop() { tone('sine', 520, 260, 0.1, 0.22); hiss(0.05, 0.12, 2600); },
   plop(v) { tone('sine', 190, 85, 0.09, Math.min(0.24, v)); },
-  merge(t, combo) { const n = 60 + PENTA[Math.min(12, combo - 1)] - t * 0.5; tone('sine', f(n) * 0.6, f(n + 12), 0.13, 0.36); tone('triangle', f(n + 12), f(n + 12), 0.3, 0.2, 0.05); if (combo > 2) tone('triangle', f(n + 19), f(n + 19), 0.32, 0.12, 0.1); if (t > 5) tone('sine', 130, 48, 0.4, 0.5); if (t > 2 && Math.random() < 0.3 + t * 0.07) meow(t, combo > 3 ? 1 : 0); },
+  merge(t, combo) { const n = 60 + PENTA[Math.min(12, combo - 1)] - t * 0.5; tone('sine', f(n) * 0.6, f(n + 12), 0.13, 0.36); tone('triangle', f(n + 12), f(n + 12), 0.3, 0.2, 0.05); if (combo > 2) tone('triangle', f(n + 19), f(n + 19), 0.32, 0.12, 0.1); if (t > 5) tone('sine', 130, 48, 0.4, 0.5); if (Math.random() < 0.2 + t * 0.08) meow(t, combo > 3 ? 1 : 0); else if (combo > 1 && combo % 3 === 0) brr(0.8); },
   bang() { for (let i = 0; i < 9; i++) tone('triangle', f(60 + PENTA[i]), f(60 + PENTA[i]), 0.6, 0.22, i * 0.05); tone('sine', 160, 28, 1.1, 0.9); hiss(0.9, 0.35, 900, 0.5); },
   fish() { tone('triangle', 1250, 1700, 0.09, 0.16); tone('triangle', 1700, 2200, 0.12, 0.13, 0.06); },
   tap() { tone('sine', 640, 820, 0.05, 0.16); },

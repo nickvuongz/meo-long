@@ -13,6 +13,8 @@ Mở link trên bằng Safari, bấm Chia sẻ, chọn "Thêm vào Màn hình ch
 - `run.js`: vật lý, luật ghép, ải và khắc tinh
 - `data.js`: mèo, bùa, hộp, nội thất, thành tựu
 - `art.js`, `audio.js`: hình vẽ và âm thanh
+- `pet.js`, `pet3d.js`, `kitten.js`: chế độ Nuôi mèo và bé mèo con 3D
+- `sfx/`: tiếng mèo, nguồn ghi trong `sfx/NGUON.txt`
 - `sw.js`, `manifest.webmanifest`: cài lên màn hình chính và chơi khi mất mạng
 
 Phông chữ Baloo 2 và Nunito dùng theo giấy phép SIL Open Font License, xem trong thư mục `fonts`.

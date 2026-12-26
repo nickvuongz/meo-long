@@ -21,6 +21,7 @@ button:disabled{opacity:.5;cursor:default}
 .hot{background:var(--pink);color:#fff}.sun{background:var(--sun)}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-6px}
 .ic .f{fill:var(--c,#ffd25e)}.ic .k{fill:currentColor;stroke:none}.ic .w{fill:#fff}
+#c3{position:fixed;inset:0;width:100%;height:100%;display:block}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .view{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .view>*,.view button{pointer-events:auto}
@@ -37,6 +38,7 @@ button:disabled{opacity:.5;cursor:default}
 <meta name="theme-color" content="#2f8fd6">
 </head>
 <body>
+<canvas id="c3" hidden></canvas>
 <canvas id="c" aria-label="Khung cảnh game"></canvas>
 
 <style>
@@ -53,13 +55,16 @@ button:disabled{opacity:.5;cursor:default}
 .quest span{flex:1;font:700 15px/1.2 Nunito,sans-serif}.quest .m{width:70px}
 #go{font-size:29px;min-height:72px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 7px 0 var(--pinkd),0 7px 0 3px var(--ink);margin-bottom:6px}
 #go .ic{width:32px;height:32px;--c:#fff}
+#goPet{min-height:72px;border-radius:24px;font-size:18px;line-height:1;display:grid;justify-items:center;align-content:center;gap:3px;box-shadow:0 7px 0 var(--sund),0 7px 0 3px var(--ink);margin-bottom:6px;padding:6px 8px}
+#goPet .ic{width:30px;height:30px;--c:#fff}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:14px}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 nav button{padding:7px 2px 6px;font-size:14px;display:grid;justify-items:center;gap:2px;position:relative;min-height:62px}
 nav .ic{width:28px;height:28px}
 .dot{position:absolute;top:-8px;right:-5px;min-width:24px;height:24px;border-radius:99px;background:var(--pink);color:#fff;border:2.5px solid var(--ink);font:800 13px/19px "Baloo 2",sans-serif;padding:0 5px;text-align:center}
 #jar{align-self:flex-end;background:var(--sun);display:flex;gap:7px;align-items:center}
 @media(min-width:900px){#home .top{max-width:none}.logo{position:absolute;left:28px;top:78px;font-size:70px}#home .dock{max-width:640px}}
-@media(max-height:640px){.logo{font-size:40px;margin-top:0}#hQ{display:none}#go{min-height:58px;font-size:24px}}
+@media(max-height:640px){.logo{font-size:40px;margin-top:0}#hQ{display:none}#go,#goPet{min-height:58px}#go{font-size:24px}#goPet{font-size:16px}#goPet .ic{width:24px;height:24px}}
 </style>
 <section class="view" id="home">
   <div class="top">
@@ -75,7 +80,7 @@ nav .ic{width:28px;height:28px}
   <div class="gap thru"></div>
   <div class="dock">
     <button class="quest" id="hQ"></button>
-    <button class="hot" id="go"></button>
+    <div class="duo"><button class="hot" id="go"></button><button class="sun" id="goPet"></button></div>
     <nav>
       <button data-s="adopt"><i class="x"></i>Nhận nuôi</button>
       <button data-s="team"><i class="x"></i>Đội mèo</button>
@@ -144,6 +149,19 @@ nav .ic{width:28px;height:28px}
     <button id="tShake"></button><button id="tSwap"></button><button id="tClaw"></button>
   </div>
 </section>
+<style>
+#pet{align-items:center;gap:8px}
+#pet .top .pill{cursor:pointer}#ptN{box-shadow:0 4px 0 var(--ink);gap:9px;min-width:0;max-width:210px;font-size:19px}#ptN b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptN .m{width:52px;flex:none}
+.ps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;max-width:560px;pointer-events:none!important}
+.ps .s{background:#ffffffe8;border:2.5px solid var(--ink);border-radius:13px;padding:4px 7px 6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 5px;align-items:center;font:800 14px/1.1 "Baloo 2",sans-serif}.ps .ic{width:18px;height:18px}.ps .m{grid-column:1/-1;height:9px;border-width:1.5px}
+#ptT{background:var(--ink);color:#fff;border-radius:16px;padding:9px 16px;font:800 17px/1.25 "Baloo 2",sans-serif;text-align:center;max-width:min(92vw,420px);pointer-events:none!important}
+#ptS{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;max-width:560px}#ptS button{padding:7px 3px;font-size:15px;display:grid;gap:3px;justify-items:center;min-height:58px}#ptS .ic{width:18px;height:18px}
+nav.pt{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;max-width:560px}nav.pt button{font-size:13px;padding:6px 0 5px;min-height:60px;line-height:1.05}nav.pt .ic{width:26px;height:26px}nav.pt .on{background:var(--sun)}
+.ptg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.sw_{width:30px;height:30px;border-radius:50%;border:3px solid var(--ink)}
+input[maxlength]{font:700 18px/1.2 "Baloo 2",sans-serif;color:var(--ink);background:var(--mist);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;min-height:46px;width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}
+#pet:not([hidden])~#toast{top:calc(122px + env(safe-area-inset-top,0px))}
+</style>
+<section class="view" id="pet" hidden></section>
 <div id="tip" hidden></div><div id="banner" hidden role="status"></div>
 
 <style>
