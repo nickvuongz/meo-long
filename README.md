@@ -20,4 +20,6 @@ Mở link trên bằng Safari, bấm Chia sẻ, chọn "Thêm vào Màn hình ch
 
 Phông chữ Baloo 2 và Nunito dùng theo giấy phép SIL Open Font License, xem trong thư mục `fonts`.
 
+Hai bé tai cụp Bạc Xỉu và Ca Cao trong game vẽ theo mèo thật của tác giả.
+
 Tác giả: Nick Vuong

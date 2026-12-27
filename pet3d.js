@@ -21,7 +21,9 @@ const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 2
 
 // ---------- bộ lông ngoài đời: gắn với giống trong game ----------
 // b nền, d vằn/sẫm, w trắng, p điểm mút, a b hai màu mảng; k: [vằn, trắng, điểm mút, mảng a, mảng b]; e mắt, n mũi
-export const COATS = {
+export const COATS = { // tc: tai cụp, lim: mắt lim dim
+  bacxiu: { b: '#c9c6c0', d: '#6a6763', w: '#ffffff', p: '#a39e97', a: '#000000', c: '#000000', k: [0.85, 1, 0.3, 0, 0], e: '#a9a24a', n: '#b57a70', tc: 1, lim: .16 },
+  cacao: { b: '#dcc4a1', d: '#b08d6a', w: '#eddcc2', p: '#33221a', a: '#000000', c: '#000000', k: [0.14, 0.08, 1, 0, 0], e: '#8fbbdc', n: '#3a2822', tc: 1, lim: .2 },
   dau: { b: '#ecd2a6', d: '#d3ab75', w: '#fff7ea', p: '#e2bd8b', a: '#e9c998', c: '#e9c998', k: [0.45, 0.85, 0.2, 0, 0], e: '#7fb0c9', n: '#d98a86' },
   muop: { b: '#9a958c', d: '#2d2b2b', w: '#f3efe8', p: '#6f6a64', a: '#000000', c: '#000000', k: [0.95, 0.9, 0.15, 0, 0], e: '#93b55a', n: '#b8736c' },
   cam: { b: '#dd8a3f', d: '#a9541a', w: '#fff3e2', p: '#d17a30', a: '#000000', c: '#000000', k: [0.9, 0.92, 0.1, 0, 0], e: '#c99a3a', n: '#d8837a' },
@@ -46,18 +48,22 @@ vec3 tone(vec3 c){c*=1.08;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(cla
 const FUR_V = `#version 300 es
 precision highp float;
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in vec4 aA;layout(location=4)in vec4 aB;layout(location=5)in vec3 aR;
-uniform mat4 uM,uVP;uniform float uN,uLen,uComb,uBend,uElbow,uBreath,uJaw,uT,uWet;uniform vec4 uTouch;uniform vec3 uTDir,uGrav;
-out vec3 vR,vN,vC,vW;out vec4 vA,vB;out float vH;
+uniform mat4 uM,uVP;uniform float uN,uLen,uComb,uBend,uElbow,uBreath,uJaw,uT,uWet;uniform vec4 uTouch;uniform vec3 uTDir,uGrav;uniform float uFold;uniform highp int uAo;
+out vec3 vR,vN,vC,vW;out vec4 vA,vB;out float vH,vS;
+// vùng áo: dương là bên trong áo (1 thân ngồi, 2 chân trước, 3 thân nằm)
+float ao(vec3 p){return uAo==1?min(p.y+.22*p.z-.325,.80-p.y-.34*p.z):uAo==2?min(p.y+.235,.2):min(p.z+.36,.185-p.z+.25*(p.y-.2));}
 vec3 bend(vec3 p,float a){float s=smoothstep(.22,.85,p.y)*a,c=cos(s),k=sin(s);vec2 q=p.yz-vec2(.28,-.06);return vec3(p.x,vec2(c*q.x-k*q.y,k*q.x+c*q.y)+vec2(.28,-.06));}
 vec3 bdir(vec3 d,float y,float a){float s=smoothstep(.22,.85,y)*a,c=cos(s),k=sin(s);return vec3(d.x,c*d.y-k*d.z,k*d.y+c*d.z);}
 void main(){
   float h=(float(gl_InstanceID)+.5)/uN;if(gl_InstanceID==0)h=0.;vH=h;vA=aA;vB=aB;vR=aR;
   vec3 p=aP,n=normalize(aN),c=aC;
-  p+=n*uBreath*smoothstep(.12,.4,aP.y)*.012;
+  vS=uAo>0?ao(aP):-1.;float am=smoothstep(-.012,.012,vS),as=smoothstep(-.034,-.002,vS);
+  if(uFold>0.){p.z*=1.-.8*smoothstep(-.03,.06,p.y);float y0=.055,w0=.075,d=clamp(p.y-y0,0.,w0),e=max(p.y-y0-w0,0.),a=uFold*d/w0,r=w0/uFold,s=sin(a),k=cos(a);if(p.y>y0){p=vec3(p.x,y0+r*s+e*k-p.z*s,r*(1.-k)+e*s+p.z*k);}n=vec3(n.x,n.y*k-n.z*s,n.y*s+n.z*k);c=vec3(c.x,c.y*k-c.z*s,c.y*s+c.z*k);}
+  p+=n*uBreath*smoothstep(.12,.4,aP.y)*.012+n*am*(uAo==2?.022:.036);
   if(uJaw>0.){float j=smoothstep(-.135,-.19,aP.y)*smoothstep(.12,.24,aP.z)*uJaw;p.y-=j*.038;p.z-=j*.012;}
   if(uElbow!=0.){float s=smoothstep(-.12,-.26,aP.y)*uElbow,k=cos(s),q=sin(s);vec2 o=vec2(-.19,.02),d=p.yz-o;p.yz=o+vec2(k*d.x-q*d.y,q*d.x+k*d.y);n.yz=vec2(k*n.y-q*n.z,q*n.y+k*n.z);c.yz=vec2(k*c.y-q*c.z,q*c.y+k*c.z);}
   if(uBend!=0.){float y=p.y;p=bend(p,uBend);n=bdir(n,y,uBend);c=bdir(c,y,uBend);}
-  vec3 w=(uM*vec4(p,1.)).xyz,N=normalize(mat3(uM)*n),C=mat3(uM)*c;float L=aA.x*.2*uLen;
+  vec3 w=(uM*vec4(p,1.)).xyz,N=normalize(mat3(uM)*n),C=mat3(uM)*c;float L=mix(aA.x*.2*uLen,.013,as);
   float t=exp(-dot(w-uTouch.xyz,w-uTouch.xyz)*48.)*uTouch.w;
   float wob=sin(uT*1.7+w.x*7.+w.y*5.)*.06;
   vec3 lay=C*uComb*(h*.55+h*h*.75)+uGrav*h*h*.35+vec3(wob,0.,wob*.5)*h*h+uTDir*t*h*1.5;
@@ -65,7 +71,7 @@ void main(){
   vN=N;vC=C;vW=w;gl_Position=uVP*vec4(w,1.);
 }`;
 const FUR_F = COMMON + `
-in vec3 vR,vN,vC,vW;in vec4 vA,vB;in float vH;out vec4 o;
+in vec3 vR,vN,vC,vW;in vec4 vA,vB;in float vH,vS;out vec4 o;uniform vec3 cAo;uniform highp int uAo;
 uniform sampler3D uS;uniform float uDens,uWet,uDirt,uInner,uMouth,uSpec,uFoam,uPlain;uniform vec3 cB,cD,cW,cP,cA,cC;uniform float k0,k1,k2,k3,k4;uniform vec4 uBlob;uniform float uLid,uOpen,uSmile,uLiner,uSide,uPads,uFloor;uniform vec3 cN;
 void main(){
   if(vW.y<uFloor)discard;float ld=1.;if(uLid>.5){vec3 n=vR/.099;float x=n.x,cl=mix(-.14+.42*x*x,.16-.62*x*x,uSmile),up=mix(cl+.012,.76-.42*x*x-.12*x*uSide,uOpen),lo=mix(cl-.022,-.82+.36*x*x+.24*uSmile,uOpen);if(n.y<up&&n.y>lo)discard;ld=min(abs(n.y-up),abs(n.y-lo));}
@@ -75,6 +81,7 @@ void main(){
   float st=max(s.r,s2.r*.86);if(uWet>0.)st=mix(st,s2.r*1.1,uWet*.7);
   float a=1.;if(vH>0.){float th=vH*vH*.35+vH*.65;a=smoothstep(th-.06,th+.17,st)*(1.-.45*vH*vH);if(uInner>.5)a*=mix(1.,step(.3,s.g)*.7*smoothstep(.12,.32,vA.x),vB.w);}
   {float g=clamp(dot(normalize(vN),normalize(uCam-vW)),0.,1.);a*=mix(1.,smoothstep(.0,.34,g+.06),vH);}if(a<.05)discard;
+  bool vai=uAo>0&&vS>0.;if(vai)a=vH>0.?.55*smoothstep(vH*.8,vH*.8+.3,st):1.;
   float pad=0.;if(uPads>.5&&vR.y<-.455){vec2 e=vec2(abs(vR.x),vR.z);pad=smoothstep(1.12,.9,length((e-vec2(0.,.068))/vec2(.037,.029)));pad=max(pad,smoothstep(1.15,.88,length((e-vec2(.0165,.133))/vec2(.0135,.018))));pad=max(pad,smoothstep(1.15,.88,length((e-vec2(.047,.112))/vec2(.0125,.017))));pad*=smoothstep(-.455,-.475,vR.y);if(vH>0.&&pad>.35)discard;}
   float hv=nz.x*1.2+(s2.b-.5)*.35,W=clamp(vA.y*k1*1.05,0.,1.);
   vec3 c=cB*(1.+hv*.16);
@@ -84,7 +91,9 @@ void main(){
     c=mix(c,c*1.28+.012,vH*k0*.55*(1.-sm)*(.4+s.g));
   }else c=mix(c,cD,smoothstep(.3,.8,s2.b)*.35);
   c*=.80+.40*s.g;c=mix(c,cN*1.15,pad);
-  if(uDirt>0.)c=mix(c,vec3(.105,.075,.05),uDirt*smoothstep(.02,.3,nz.y+nz.z*.7+.12)*.75);
+  if(vai){float hem=smoothstep(.034,.028,vS),rib=.5+.5*sin((uAo==3?vR.x+vR.y:atan(vR.x,vR.z+.02)*.22)*300.),kn=.5+.5*sin(vR.y*260.+sin(vR.x*300.)*1.2);c=cAo*(.50+.30*s2.b+.14*kn);c=mix(c,vec3(.86,.52,.09)*(.55+.45*rib),hem);
+    if(uAo==1&&vR.z>.05){vec2 q=vR.xy-vec2(0.,.60);float r=9.;for(int i=0;i<5;i++){float t=float(i)*1.2566;r=min(r,length(q-.027*vec2(sin(t),cos(t))));}c=mix(c,vec3(.92,.56,.05),smoothstep(.0235,.019,r));c=mix(c,vec3(.62,.16,.02),smoothstep(.013,.009,length(q)));}}
+  if(uDirt>0.&&!vai)c=mix(c,vec3(.105,.075,.05),uDirt*smoothstep(.02,.3,nz.y+nz.z*.7+.12)*.75);
   if(uInner>.5){vec3 sk=vec3(.80,.36,.33)*(.55+.55*vB.z);c=mix(c,vH==0.?sk:mix(sk,vec3(.95,.88,.8),.65),vB.w);}
   else if(uPlain<.5)c=mix(c,vec3(.028,.02,.02),vB.w*.92*uLiner);
   if(uLid>.5)c=mix(vec3(.022,.014,.014),c,smoothstep(.01,.085,ld));
@@ -92,7 +101,7 @@ void main(){
     float dots=smoothstep(.0045,.002,length(vec2(mod(x,.019)-.0095,mod(y+.004,.017)-.0085)))*smoothstep(.034,.045,x)*smoothstep(.1,.085,x)*smoothstep(-.15,-.14,y)*smoothstep(-.092,-.102,y);c*=1.-.5*dots;}
   if(uFoam>0.){float f=smoothstep(uBlob.w,uBlob.w*.4,length(vW-uBlob.xyz));c=mix(c,vec3(.95),f*uFoam);}
   vec3 N=normalize(vN),V=normalize(uCam-vW),T=normalize(N*(1.-.4*vH)+vC*.9*vH+.001);
-  float ao=mix(mix(.30,1.,pow(vH,.75)),1.,pad)*mix(.35,1.,max(vB.z,pad*.85)),nl=dot(N,uL),tl=dot(T,uL),wrap=clamp(nl*.62+.38,0.,1.),kk=sqrt(max(0.,1.-tl*tl))*clamp(nl*.7+.5,0.,1.),df=mix(wrap,kk,.45);
+  float ao=mix(mix(vai?.86:.30,1.,pow(vH,.75)),1.,pad)*mix(.35,1.,max(vB.z,pad*.85)),nl=dot(N,uL),tl=dot(T,uL),wrap=clamp(nl*.62+.38,0.,1.),kk=sqrt(max(0.,1.-tl*tl))*clamp(nl*.7+.5,0.,1.),df=mix(wrap,kk,.45);
   vec3 amb=mix(uGnd,uSky,N.y*.5+.5);vec3 H=normalize(uL+V);float th=dot(T,H),sp=pow(sqrt(max(0.,1.-th*th)),mix(36.,90.,uWet))*vH*clamp(nl+.35,0.,1.)*uSpec*(1.+3.*uWet);
   float nv=clamp(dot(N,V),0.,1.),rm=pow(1.-nv,2.6)*vH*(.35+.65*clamp(dot(N,normalize(vec3(.5,.55,-.6)))+.35,0.,1.));
   vec3 col=c*(uLc*df+amb)*ao+uLc*sp*mix(vec3(1.),c*3.,.45)*.14+uRim*rm*(c*.8+.16)*mix(.6,1.,vB.z);
@@ -213,7 +222,7 @@ export class Kitten {
     if (!z.length) { const t = ((this.plane || .55) - e[2]) / d[2]; return { zone: null, cat: -1, p: e.map((v, i) => v + d[i] * t), d }; } z.sort((p, q) => p[0] - q[0]); const [t, kind, c, H, o, k] = z[0], P = o.map((v, i) => v + k[i] * t); let zone; if (kind === 'head') { const q = sub(P, H); zone = q[1] > .13 ? 'head' : q[1] < -.15 ? 'chin' : Math.abs(q[0]) > .14 ? 'cheek' : 'nose'; } else zone = P[1] < .13 ? 'paw' : P[1] < .42 && c.p.lie < .5 ? 'belly' : 'body'; return { zone, cat: c.i, p: e.map((v, i) => v + d[i] * t), d, l: P };
   }
   project(p) { const v = M.pt(this.view, p), w = -v[2]; return [(v[0] * this.proj[0] / w * .5 + .5) * this.w, (.5 - v[1] * this.proj[5] / w * .5) * this.h]; }
-  fur(part, m, o = {}) { const g = this.g, P = this.pf, N = Math.max(8, Math.round((o.n || 26) * (this.q > .8 ? 1 : .75))); this.set(P, { uM: m, uN: N, uLen: 1, uComb: .8, uBend: 0, uElbow: 0, uBreath: 0, uJaw: 0, uInner: 0, uMouth: 0, uPlain: 0, uLid: 0, uPads: 0, cN: this.nose, uLiner: .12 + .88 * clamp(this.p.open), uDens: 7.6, uSpec: 1, uDirt: this.p.dirt, uWet: this.p.wet, ...this.cu, ...o }); g.frontFace(o.flip ? g.CW : g.CCW); o.both ? g.disable(g.CULL_FACE) : g.enable(g.CULL_FACE); g.bindVertexArray(part.v); g.drawElementsInstanced(g.TRIANGLES, part.n, g.UNSIGNED_SHORT, 0, N); g.frontFace(g.CCW); }
+  fur(part, m, o = {}) { const g = this.g, P = this.pf, N = Math.max(8, Math.round((o.n || 26) * (this.q > .8 ? 1 : .75))); this.set(P, { uM: m, uN: N, uLen: 1, uComb: .8, uBend: 0, uElbow: 0, uBreath: 0, uJaw: 0, uInner: 0, uMouth: 0, uPlain: 0, uLid: 0, uPads: 0, uFold: 0, uAo: 0, cN: this.nose, uLiner: .12 + .88 * clamp(this.p.open), uDens: 7.6, uSpec: 1, uDirt: this.p.dirt, uWet: this.p.wet, ...this.cu, ...o }); g.frontFace(o.flip ? g.CW : g.CCW); o.both ? g.disable(g.CULL_FACE) : g.enable(g.CULL_FACE); g.bindVertexArray(part.v); g.drawElementsInstanced(g.TRIANGLES, part.n, g.UNSIGNED_SHORT, 0, N); g.frontFace(g.CCW); }
   obj(geo, m, o) { const g = this.g; this.set(this.po, { uM: m, uInst: 0, uA: 1, uTex: 0, uRough: 0, cD: [0, 0, 0], ...o }); o.cull ? g.enable(g.CULL_FACE) : g.disable(g.CULL_FACE); g.bindVertexArray(geo.v); g.drawElements(g.TRIANGLES, geo.n, g.UNSIGNED_SHORT, 0); }
   many(list, m, o) { if (!list.length) return; const g = this.g, s = this.sphere, d = new Float32Array(list.flat()); this.set(this.po, { uM: m, uInst: 1, uA: 1, uTex: 0, uRough: 0, cD: [0, 0, 0], ...o }); g.enable(g.CULL_FACE); g.bindVertexArray(s.v); g.bindBuffer(g.ARRAY_BUFFER, this.inst); g.bufferData(g.ARRAY_BUFFER, d, g.DYNAMIC_DRAW); g.enableVertexAttribArray(2); g.vertexAttribPointer(2, 4, g.FLOAT, false, 0, 0); g.vertexAttribDivisor(2, 1); g.drawElementsInstanced(g.TRIANGLES, s.n, g.UNSIGNED_SHORT, 0, list.length); g.disableVertexAttribArray(2); g.vertexAttribDivisor(2, 0); }
   draw(t) {
@@ -234,20 +243,21 @@ export class Kitten {
   }
   eyes() {
     const p = this.p, he = this.head; this.lids = [];
-    for (const s of [-1, 1]) { const E = M.all(he, M.T(s * .142, 0, .205 - .017 * (1 - clamp(p.open))), M.Y(s * .13), M.X(-.02)), iv = sub(this.eyeP, M.pt(E, [0, 0, 0])), ev = [0, 1, 2].map(i => E[i * 4] * iv[0] + E[i * 4 + 1] * iv[1] + E[i * 4 + 2] * iv[2]); this.obj(this.sphere, M.mul(E, M.S(.098)), { uK: 0, cB: this.eye, cD: this.eye.map((v, i) => v * [.8, 1.15, .7][i]), uPupil: p.pupil, uGaze: [p.gx - s * .06, p.gy], uEV: ev, cull: 1 }); }
+    for (const s of [-1, 1]) { const E = M.all(he, M.T(s * .142, 0, .205 - .017 * (1 - clamp(p.open) * (1 - (this.c.lim || 0)))), M.Y(s * .13), M.X(-.02)), iv = sub(this.eyeP, M.pt(E, [0, 0, 0])), ev = [0, 1, 2].map(i => E[i * 4] * iv[0] + E[i * 4 + 1] * iv[1] + E[i * 4 + 2] * iv[2]); this.obj(this.sphere, M.mul(E, M.S(.098)), { uK: 0, cB: this.eye, cD: this.eye.map((v, i) => v * [.8, 1.15, .7][i]), uPupil: p.pupil, uGaze: [p.gx - s * .06, p.gy], uEV: ev, cull: 1 }); }
     if (p.jaw > .03) this.obj(this.sphere, M.all(he, M.T(0, -.150 - p.jaw * .012, .325), M.X(.1), M.S(.018 + .026 * p.jaw, .008 + .034 * p.jaw, .024)), { uK: 3, cull: 1 });
   }
   furCat(tub) {
     const p = this.p, he = this.head, R = this.root, l = sst(0, 1, p.lie), sc = this.cur.sc, len = (1 - .5 * p.wet) * (1 + .3 * p.puff) * sc, br = p.breath, k = this.nc > 1 ? .78 : 1; this.set(this.pf, { uTouch: this.touch, uTDir: this.tdir, uFloor: this.cur.y < -.03 ? .0 : -9 });
     const sw = p.tail, tt = p.tailT; this.updTail([[0, mixn(.10, .12, l), mixn(-.32, -.60, l)], [mixn(.52, .50, l), .07, mixn(-.42, -.78, l)], [.60 + sw * .05, .07 + Math.max(0, sw) * .05, mixn(.02, -.1, l)], [.42 + sw * .16, .075 + Math.abs(sw) * .13 + tt * .1, mixn(.34, .30, l)]]);
+    const A = this.acc && this.acc.t === 'ao' && !tub, ao = k => A ? { uAo: k, cAo: hex(this.acc.c) } : 0;
     if (!tub && this.cur.y > -.2) this.fur(this.tail, this.cur.i ? R : M.mul(R, M.S(this.nc > 1 ? -1 : 1, 1, 1)), { n: 22 * k, uLen: len, uComb: .75, flip: !this.cur.i && this.nc > 1 });
-    if (l < .5) this.fur(this.part.sit, M.mul(R, M.S(1, 1 - l * .7, 1)), { n: 32 * k, uBend: p.bend, uBreath: br, uLen: len }); else this.fur(this.part.loaf, M.mul(R, M.S(1, 1 + (1 - l) * .8, 1)), { n: 26 * k, uBreath: br * 1.5, uLen: len, uGrav: [0, -.8, 0] }); this.set(this.pf, { uGrav: [0, -.5, 0] });
-    if (l < .5) for (const s of [-1, 1]) this.fur(this.part.leg, this.leg(s), { n: 18 * k, uPads: 1, uElbow: s < 0 ? p.elL : p.elR, uLen: len, flip: s < 0 });
-    for (const s of [-1, 1]) { const E = M.all(he, M.T(s * .142, 0, .205 - .017 * (1 - clamp(p.open))), M.Y(s * .13), M.X(-.02)); this.fur(this.lidG, E, { n: 12, uLid: 1, uSide: s, uOpen: clamp(p.open), uSmile: p.smile, uLen: len, uComb: 1, cB: this.lid, uDirt: 0 }); }
+    if (l < .5) this.fur(this.part.sit, M.mul(R, M.S(1, 1 - l * .7, 1)), { n: 32 * k, uBend: p.bend, uBreath: br, uLen: len, ...ao(1) }); else this.fur(this.part.loaf, M.mul(R, M.S(1, 1 + (1 - l) * .8, 1)), { n: 26 * k, uBreath: br * 1.5, uLen: len, uGrav: [0, -.8, 0], ...ao(3) }); this.set(this.pf, { uGrav: [0, -.5, 0] });
+    if (l < .5) for (const s of [-1, 1]) this.fur(this.part.leg, this.leg(s), { n: 18 * k, uPads: 1, uElbow: s < 0 ? p.elL : p.elR, uLen: len, flip: s < 0, ...ao(2) });
+    for (const s of [-1, 1]) { const E = M.all(he, M.T(s * .142, 0, .205 - .017 * (1 - clamp(p.open) * (1 - (this.c.lim || 0)))), M.Y(s * .13), M.X(-.02)); this.fur(this.lidG, E, { n: 12, uLid: 1, uSide: s, uOpen: clamp(p.open) * (1 - (this.c.lim || 0)), uSmile: p.smile, uLen: len, uComb: 1, cB: this.lid, uDirt: 0 }); }
     this.fur(this.part.head, he, { n: 32 * k, uMouth: 1, uJaw: p.jaw, uLen: len, uComb: .85 });
-    for (const s of [-1, 1]) this.fur(this.part.ear, M.all(he, M.T(s * .188, .215, -.03), M.Z(s * -(.40 + (s < 0 ? p.earL : p.earR) * .55)), M.Y(s * (.34 + (s < 0 ? p.earL : p.earR) * .5)), M.X(-.12), M.S(s, 1.06, 1)), { n: 22 * k, uInner: 1, uLen: len, both: 1, flip: s < 0, ...(this.c.k[3] > .9 ? { cB: s > 0 ? this.cu.cA : this.cu.cC } : 0) });
+    for (const s of [-1, 1]) this.fur(this.part.ear, M.all(he, M.T(s * .188, .215, -.03), M.Z(s * -(.40 + (s < 0 ? p.earL : p.earR) * .55)), M.Y(s * (.34 + (s < 0 ? p.earL : p.earR) * .5)), M.X(-.12), ...(this.c.tc ? [M.T(0, .012, .012), M.S(s * .94, .92, 1)] : [M.S(s, 1.06, 1)])), { n: 22 * k, uInner: 1, uFold: this.c.tc ? 2.12 : 0, uLen: len, both: 1, flip: s < 0, ...(this.c.k[3] > .9 ? { cB: s > 0 ? this.cu.cA : this.cu.cC } : 0) });
   }
-  accessory(l) { const a = this.acc, p = this.p, c = hex(a.c), B = this.bendPt([0, .735, .075], p.bend), n = l > .5 ? [0, .245, .165] : B, R = M.all(this.root, M.T(...n), M.X((l > .5 ? .95 : .28) + p.bend * .8), M.S(1.12, 1.12, 1.05)); this.obj(this.ring, R, { uK: 4, cB: c, cull: 0 }); const f = M.all(R, M.T(0, -.035, .225)); if (a.t === 'bell') { this.obj(this.sphere, M.mul(f, M.S(.036)), { uK: 4, cB: hex('#f2b430'), cull: 1 }); this.obj(this.sphere, M.all(f, M.T(0, -.018, .03), M.S(.007)), { uK: 4, cB: [.05, .03, .02], cull: 1 }); } else { for (const s of [-1, 1]) this.obj(this.sphere, M.all(f, M.T(s * .06, .0, .0), M.Z(s * .28), M.S(.062, .042, .022)), { uK: 4, cB: c, uRough: .4, cull: 1 }); this.obj(this.sphere, M.mul(f, M.S(.022, .026, .026)), { uK: 4, cB: c.map(v => v * .7), cull: 1 }); } }
+  accessory(l) { if (this.acc.t === 'ao') return; const a = this.acc, p = this.p, c = hex(a.c), B = this.bendPt([0, .735, .075], p.bend), n = l > .5 ? [0, .245, .165] : B, R = M.all(this.root, M.T(...n), M.X((l > .5 ? .95 : .28) + p.bend * .8), M.S(1.12, 1.12, 1.05)); this.obj(this.ring, R, { uK: 4, cB: c, cull: 0 }); const f = M.all(R, M.T(0, -.035, .225)); if (a.t === 'bell') { this.obj(this.sphere, M.mul(f, M.S(.036)), { uK: 4, cB: hex('#f2b430'), cull: 1 }); this.obj(this.sphere, M.all(f, M.T(0, -.018, .03), M.S(.007)), { uK: 4, cB: [.05, .03, .02], cull: 1 }); } else { for (const s of [-1, 1]) this.obj(this.sphere, M.all(f, M.T(s * .06, .0, .0), M.Z(s * .28), M.S(.062, .042, .022)), { uK: 4, cB: c, uRough: .4, cull: 1 }); this.obj(this.sphere, M.mul(f, M.S(.022, .026, .026)), { uK: 4, cB: c.map(v => v * .7), cull: 1 }); } }
   dish(b) { const m = M.all(this.root, M.T(0, .012, .735), M.S(1.18)); this.obj(this.bowl, m, { uK: 4, cB: hex(b.c || '#f5f1ea'), cull: 0 }); const f = b.fill; if (f > .02) { if (b.milk) this.obj(this.disc, M.mul(m, M.all(M.T(0, .03 + .055 * f, 0), M.S(.25))), { uK: 4, cB: [.96, .94, .9], cull: 0 }); else this.many(this.kib().slice(0, Math.ceil(70 * f)), m, { uK: 4, cB: hex(b.a), cD: hex(b.b), uRough: 1 }); } }
   scene(t, l) { // bát ăn, bồn tắm, bọt, nước
     const q = this.props;

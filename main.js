@@ -15,12 +15,14 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- tiến trình ----------
 const fresh = () => ({
-  v: 1, epoch: 0, rev: 0, sec: 0, fish: 60, xp: 0, lv: 1, own: Object.fromEntries(D.DEFAULT_TEAM.map(i => [i, 1])), team: D.DEFAULT_TEAM.slice(), decor: {}, ach: {}, won: {}, box: 'carton', bac: 1,
+  v: 1, epoch: 0, rev: 0, sec: 0, fish: 60, xp: 0, lv: 1, own: Object.fromEntries([...D.DEFAULT_TEAM, ...D.NHA.map(b => b.id)].map(i => [i, 1])), team: D.START_TEAM.slice(), nha: 1, ten: {}, decor: {}, ach: {}, won: {}, box: 'carton', bac: 1,
   st: { merges: 0, runs: 0, wins: 0, combo: 0, maxT: 0, bang: 0, maxR: 0, zen: 0, best: 0, boss: 0, drops: 0, pet: 0, fish: 0 }, quests: [], strays: [], daily: 0, set: { s: 1, m: 1, v: 1, n: 0, g: 1, b: 1 }, tut: 0, seen: Date.now(), pet: null,
 });
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* chỉ mất bản lưu tại máy */ } };
-const fill = s => { const f = fresh(); if (!s || s.v !== 1) return f; const o = { ...f, ...s, st: { ...f.st, ...s.st }, set: { ...f.set, ...s.set } }; o.team = o.team.map((id, i) => D.BREED[id] && o.own[id] ? id : D.DEFAULT_TEAM[i]); return o; };
+const fill = s => { const f = fresh(); D.setNames(s && s.ten); if (!s || s.v !== 1) return f; const o = { ...f, ...s, st: { ...f.st, ...s.st }, set: { ...f.set, ...s.set } };
+  if (!s.nha) { o.nha = 2; o.own = { ...o.own }; o.team = o.team.slice(); for (const b of D.NHA) { o.own[b.id] = o.own[b.id] || 1; if (o.team[b.t] === D.DEFAULT_TEAM[b.t]) o.team[b.t] = b.id; } } // bản lưu cũ: đón hai bé mới, chỉ thế chỗ giống khởi đầu
+  o.team = o.team.map((id, i) => D.BREED[id] && o.own[id] ? id : D.DEFAULT_TEAM[i]); return o; };
 let S, run = null, view = 'home', paused = false, cloud = null, cloudTimer = 0, pending = null;
 function persist(bump = 1) { if (bump) S.rev++; S.seen = Date.now(); store(KEY, S); if (bump) pushCloud(); }
 const saveRun = () => store(RKEY, run && run.state !== 'over' ? run.save() : null);
@@ -91,7 +93,13 @@ function homeBar() {
   const cut = S.decor.cua || 0, can = { adopt: S.strays.filter(i => D.catPrice(D.BREED[i], S.own[i] || 0, cut) <= S.fish).length, decor: D.DECOR.filter(d => (S.decor[d.id] || 0) < 5 && D.decorCost(d, S.decor[d.id] || 0) <= S.fish).length, book: bookCount(), team: 0 };
   document.querySelectorAll('nav button').forEach(b => { b.querySelector('.dot')?.remove(); const n = can[b.dataset.s]; if (n) b.insertAdjacentHTML('beforeend', `<span class="dot">${n}</span>`); });
 }
-function home() { if (view === 'pet' && petM) { petM.leave(); persist(); } view = 'home'; $('home').hidden = false; $('play').hidden = true; $('pet').hidden = true; $('c3').hidden = true; $('tip').hidden = true; $('banner').hidden = true; if (S.strays.length < 3) strays(); while (S.quests.length < 3) S.quests.push(newQuest()); if (!S.jar) S.jar = Date.now(); hour = new Date().getHours() + new Date().getMinutes() / 60; parts = []; floats = []; closeOv(); layout(); homeBar(); }
+function home() { if (view === 'pet' && petM) { petM.leave(); persist(); } view = 'home'; $('home').hidden = false; $('play').hidden = true; $('pet').hidden = true; $('c3').hidden = true; $('tip').hidden = true; $('banner').hidden = true; if (S.strays.length < 3) strays(); while (S.quests.length < 3) S.quests.push(newQuest()); if (!S.jar) S.jar = Date.now(); hour = new Date().getHours() + new Date().getMinutes() / 60; parts = []; floats = []; closeOv(); layout(); homeBar(); if (S.nha === 2) greet(); }
+function rename(id, v) { const b = D.BREED[id], old = b.n; S.ten = { ...S.ten, [id]: D.cleanName(v) }; D.setNames(S.ten); if (S.pet && S.pet.coat === id && S.pet.name === old) S.pet.name = b.n; return b.n; }
+function greet() { // bản lưu cũ mở lần đầu: giới thiệu hai bé mới
+  ov('Nhà có hai bé mới', `<div class="hai">${D.NHA.map(b => `<div class="box"><div class="port" data-cat="${b.id}" data-z="118"></div><input data-n="${b.id}" maxlength="14" autocomplete="off" aria-label="Tên bé"></div>`).join('')}</div><p class="mut" style="text-align:center">Hai bé tai cụp mặc áo Tết đã vào nhà và vào đội. Chạm vào tên để đổi.</p><button class="hot" id="g3">Chơi với hai bé 3D</button><button data-x>Để sau</button>`, { mid: 1, close: () => { S.nha = 1; persist(); meow(3, 1); setTimeout(() => meow(4, 1), 420); layout(); } }); cats();
+  $('card').querySelectorAll('[data-n]').forEach(e => { e.value = D.BREED[e.dataset.n].n; e.oninput = () => rename(e.dataset.n, e.value); });
+  $('g3').onclick = () => { closeBtn(); petWant = { coat: 'bacxiu', pal: 'cacao', acc: 'ao' }; openPet(); };
+}
 
 // ---------- chơi ----------
 const buzz = n => { if (S.set.v && navigator.vibrate) try { navigator.vibrate(n); } catch (e) { /* máy không rung */ } };
@@ -219,9 +227,10 @@ function welcome(b, s) { ov(s > 1 ? `${b.n} lên ${s} sao` : `Chào mừng ${b.n
 let sel = null;
 function team(keep) {
   sel = sel || S.team[2]; const b = D.BREED[sel], s = S.own[sel] || 0, on = S.team[b.t] === sel; let h = `<p class="mut">Mỗi cỡ chọn một giống ra trận. Đã gặp ${Object.keys(S.own).length} trên ${D.BREEDS.length} giống.</p>`;
-  for (let t = 0; t < 11; t++) h += `<div class="tier"><b>${t + 1}</b>${D.BREEDS.filter(x => x.t === t).map(x => { const o = S.own[x.id]; return `<button class="cat${S.team[t] === x.id ? ' on' : ''}${o ? '' : ' no'}${sel === x.id ? ' sel' : ''}" data-id="${x.id}" data-cat="${x.id}" data-z="52"><span>${o ? x.n : 'Chưa gặp'}</span>${o && x.q ? `<span class="st">${'★'.repeat(o)}</span>` : ''}</button>`; }).join('')}</div>`;
-  h += `<div class="box det row"><div class="port" data-cat="${sel}" data-z="70"${s ? '' : ' style="filter:brightness(0) opacity(.3)"'}></div><div class="g"><span class="t">${s ? b.n : 'Một bé lạ'}</span> <span class="q q${b.q}">${D.QN[b.q]}</span><p class="mut">${s ? D.abText(b, s) : 'Chờ bé này ghé qua cửa nhà bạn.'}</p></div>${s ? `<button id="eq" class="${on ? '' : 'hot'}" ${on ? 'disabled' : ''}>${on ? 'Đang ra trận' : 'Cho ra trận'}</button>` : ''}</div>`;
-  ov('Đội mèo', h, { keep }); cats(); $('card').querySelectorAll('[data-id]').forEach(e => e.onclick = () => { const id = e.dataset.id; if (sel === id && S.own[id]) { S.team[D.BREED[id].t] = id; persist(); } sel = id; S.own[id] ? meow(D.BREED[id].t) : snd.tap(); team(scrollY_()); }); if ($('eq')) $('eq').onclick = () => { S.team[b.t] = sel; persist(); snd.pick(); team(scrollY_()); };
+  const cell = x => { const o = S.own[x.id]; return `<button class="cat${S.team[x.t] === x.id ? ' on' : ''}${o ? '' : ' no'}${sel === x.id ? ' sel' : ''}" data-id="${x.id}" data-cat="${x.id}" data-z="52"><span>${o ? x.n : 'Chưa gặp'}</span>${o && x.q ? `<span class="st">${'★'.repeat(o)}</span>` : ''}</button>`; };
+  h += `<h3>Mèo nhà</h3><div class="tier">${D.NHA.map(x => `<b>${x.t + 1}</b>${cell(x)}`).join('')}</div><h3>Các giống</h3>`; for (let t = 0; t < 11; t++) h += `<div class="tier"><b>${t + 1}</b>${D.BREEDS.filter(x => x.t === t && !x.nha).map(cell).join('')}</div>`;
+  h += `<div class="box det row"><div class="port" data-cat="${sel}" data-z="70"${s ? '' : ' style="filter:brightness(0) opacity(.3)"'}></div><div class="g">${b.nha ? '<input id="tn" maxlength="14" autocomplete="off" aria-label="Tên bé">' : `<span class="t">${s ? b.n : 'Một bé lạ'}</span> <span class="q q${b.q}">${D.QN[b.q]}</span>`}<p class="mut">${s ? D.abText(b, s) : 'Chờ bé này ghé qua cửa nhà bạn.'}</p></div>${s ? `<button id="eq" class="${on ? '' : 'hot'}" ${on ? 'disabled' : ''}>${on ? 'Đang ra trận' : 'Cho ra trận'}</button>` : ''}</div>`;
+  ov('Đội mèo', h, { keep }); cats(); if ($('tn')) { $('tn').value = b.n; $('tn').oninput = e => { $('card').querySelector(`[data-id="${b.id}"] span`).textContent = rename(b.id, e.target.value); }; $('tn').onchange = () => persist(); } $('card').querySelectorAll('[data-id]').forEach(e => e.onclick = () => { const id = e.dataset.id; if (sel === id && S.own[id]) { S.team[D.BREED[id].t] = id; persist(); } sel = id; S.own[id] ? meow(D.BREED[id].t) : snd.tap(); team(scrollY_()); }); if ($('eq')) $('eq').onclick = () => { S.team[b.t] = sel; persist(); snd.pick(); team(scrollY_()); };
 }
 const DIC = { tham: 'ring', bat: 'bowl', tru: 'comb', den: 'bell', cua: 'door', tranh: 'mirror', sofa: 'sofa', ke: 'list', cay: 'leaf', be: 'fish', lo: 'flame', dan: 'star' };
 function decor(keep) {
@@ -272,11 +281,11 @@ function settings() { ov('Cài đặt', toggles() + `<div class="box"><span clas
 function claimJar(quiet) { const n = idleNow(); S.jar = Date.now(); S.fish += n; S.st.fish += n; persist(); if (!quiet && n) { snd.fish(); burst((W / 2) / room.s + room.x, room.H * 0.4, 20, 260, { c: ['#ffd25e', '#fff'], k: 'star' }); toast(`Nhận ${n} cá đàn mèo nhặt giúp`); homeBar(); } }
 
 // ---------- nuôi mèo (tải khi cần) ----------
-let petM = null, petL = 0;
+let petM = null, petL = 0, petWant = null;
 async function openPet() {
   if (petL) return; petL = 1; unlock(); snd.tap(); $('goPet').innerHTML = ic('cat') + 'Chờ bé…';
   try {
-    const m = await import('./pet.js'); if (!S.pet) S.pet = m.freshPet(); S.pet = { ...m.freshPet(), ...S.pet }; $('pet').hidden = false; $('c3').hidden = false;
+    const m = await import('./pet.js'); if (!S.pet) S.pet = m.freshPet(); S.pet = { ...m.freshPet(), ...S.pet }; if (petWant) { const P = S.pet, o = D.BREED[P.coat]; if (!P.name || P.name === 'Cam' || (o && P.name === o.n)) P.name = D.BREED[petWant.coat].n; Object.assign(P, petWant); petWant = null; } $('pet').hidden = false; $('c3').hidden = false;
     if (!petM) { const o = $('c3'), n = o.cloneNode(); o.replaceWith(n); n.addEventListener('webglcontextlost', e => { e.preventDefault(); petM = null; if (view === 'pet') { home(); toast('Máy vừa tạm ngắt hình 3D, bạn mở lại Nuôi mèo nhé'); } }); }
     if (!petM) petM = new m.PetMode({ S: () => S, persist, burst, say, fx: drawFx, g2: () => g, toast, buzz, prog, home, ov, cats, today, close: closeOv });
     view = 'pet'; parts = []; floats = []; $('home').hidden = true; petM.enter(); persist(0);

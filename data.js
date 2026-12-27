@@ -6,7 +6,8 @@ export const RAD = [15, 20, 27, 34, 43, 53, 64, 77, 91, 107, 124];
 export const PTS = [0, 3, 7, 14, 26, 45, 80, 140, 240, 420, 750];
 export const BANG = 2500; // hai bé cỡ 11 nhập vào nhau
 
-// Màu lông: b nền, d hoa văn, w bụng/mõm, p kiểu hoa văn, e mắt, a phụ kiện, dk lông tối, f lông xù
+// Màu lông: b nền, d hoa văn, w bụng/mõm, p kiểu hoa văn, e mắt, a phụ kiện, dk lông tối, f lông xù, tc tai cụp, lim mắt lim dim, xeo độ xếch của mí
+// nha: 1 là mèo thật của chủ nhà, ai cũng có sẵn, không bán ngoài cửa
 export const BREEDS = [
   // cỡ 1
   { id: 'dau', t: 0, n: 'Hạt Đậu', q: 0, c: { b: '#ffe2ae', d: '#eebd78', w: '#fff6e2', p: 'solid' } },
@@ -28,11 +29,13 @@ export const BREEDS = [
   { id: 'quy', t: 3, n: 'Quý Ông', q: 1, c: { b: '#3f3948', d: '#2c2733', w: '#ffffff', p: 'tux', e: '#8fd05a', a: 'bow', dk: 1 }, ab: ['rmult', 0.15, 0.06] },
   { id: 'truc', t: 3, n: 'Gấu Trúc', q: 2, c: { b: '#ffffff', d: '#35303d', w: '#ffffff', p: 'panda' }, ab: ['shake', 8, 3] },
   { id: 'ma', t: 3, n: 'Mèo Ma', q: 3, c: { b: '#d9ecff', d: '#a4c8ee', w: '#ffffff', p: 'ghost', e: '#5b7bff' }, ab: ['jump', 14, 5] },
+  { id: 'bacxiu', t: 3, n: 'Bạc Xỉu', q: 0, nha: 1, c: { b: '#d3d5da', d: '#8b909b', w: '#ffffff', p: 'bac', e: '#cdbb4f', a: 'ao', tc: 1, lim: 0.3, xeo: -0.06 }, ab: ['time', 0.5, 0] },
   // cỡ 5
   { id: 'xiem', t: 4, n: 'Xiêm La', q: 0, c: { b: '#f3dfc6', d: '#5b3b30', w: '#fff3e2', p: 'point', e: '#3fa9ff' } },
   { id: 'tuyetson', t: 4, n: 'Tuyết Sơn', q: 1, c: { b: '#eef4fb', d: '#8fa9c9', w: '#ffffff', p: 'point', e: '#3f7dff', f: 1 }, ab: ['pts', 60, 25] },
   { id: 'soco', t: 4, n: 'Sô-cô-la', q: 2, c: { b: '#7a4a35', d: '#54301f', w: '#c98f6c', p: 'tabby', e: '#ffd84a', a: 'bell', dk: 1 }, ab: ['drop', 20, 8] },
   { id: 'dao', t: 4, n: 'Anh Đào', q: 3, c: { b: '#ffc2d4', d: '#ff8fb0', w: '#fff2f6', p: 'solid', a: 'flower' }, ab: ['lick', 38, 12] },
+  { id: 'cacao', t: 4, n: 'Ca Cao', q: 0, nha: 1, c: { b: '#e9d3ae', d: '#4b3024', w: '#f6e8cf', p: 'point', e: '#a9cfe8', a: 'ao', tc: 1, lim: 0.32, xeo: 0.2, mk: 1 }, ab: ['fish', 15, 0, 3] },
   // cỡ 6
   { id: 'tamthe', t: 5, n: 'Tam Thể', q: 0, c: { b: '#fffdf8', d: '#f28a2e', w: '#ffffff', p: 'calico', e: '#8fd05a' } },
   { id: 'kham', t: 5, n: 'Khảm Đồi Mồi', q: 1, c: { b: '#4b3a38', d: '#d9782f', w: '#7a5c50', p: 'tortie', e: '#ffd84a', dk: 1 }, ab: ['gold', 25, 9] },
@@ -65,7 +68,11 @@ export const BREEDS = [
   { id: 'hoden', t: 10, n: 'Hố Đen', q: 3, c: { b: '#1f1a2c', d: '#ff9a3c', w: '#4a3d66', p: 'hole', e: '#ffb45a', dk: 1 }, ab: ['eat', 8, 2] },
 ];
 export const BREED = Object.fromEntries(BREEDS.map(b => [b.id, b]));
-export const DEFAULT_TEAM = BREEDS.filter(b => !b.q).map(b => b.id);
+export const DEFAULT_TEAM = BREEDS.filter(b => !b.q && !b.nha).map(b => b.id), NHA = BREEDS.filter(b => b.nha);
+export const START_TEAM = DEFAULT_TEAM.map((id, t) => (NHA.find(b => b.t === t) || { id }).id);
+const TEN = Object.fromEntries(NHA.map(b => [b.id, b.n]));
+export const cleanName = s => String(s || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+export const setNames = o => { for (const b of NHA) b.n = cleanName(o && o[b.id]) || TEN[b.id]; };
 export const QN = ['Thường', 'Hiếm', 'Quý', 'Huyền thoại'];
 
 const vn = x => String(Math.round(x * 100) / 100).replace('.', ',');
@@ -225,7 +232,7 @@ export const ACHS = [
   ...[[4, 'Liên Hoàn', 40], [7, 'Dây Chuyền', 120], [10, 'Phản Ứng Hạt Nhân', 300], [15, 'Không Thể Dừng', 800]].map(([g, n, r], i) => A('c' + i, n, `Đạt combo ${g}`, g, r, S => S.st.combo)),
   ...[[8, 'Báo Gấm Ra Đời', 60], [9, 'Quý Tộc Ba Tư', 100], [10, 'Khổng Lồ Lông Xù', 180], [11, 'Chạm Tới Vũ Trụ', 400]].map(([g, n, r], i) => A('t' + i, n, `Tạo ra một bé cỡ ${g}`, g, r, S => S.st.maxT + 1)),
   ...[[1, 'Vụ Nổ Lớn', 600], [10, 'Đa Vũ Trụ', 1500]].map(([g, n, r], i) => A('b' + i, n, `Nhập hai bé cỡ 11 ${g} lần`, g, r, S => S.st.bang)),
-  ...[[14, 'Nhà Có Khách', 80], [22, 'Trại Mèo', 200], [33, 'Mèo Khắp Nơi', 500], [44, 'Đủ Mặt Anh Tài', 1500]].map(([g, n, r], i) => A('o' + i, n, `Sở hữu ${g} giống mèo`, g, r, S => Object.keys(S.own).length)),
+  ...[[16, 'Nhà Có Khách', 80], [24, 'Trại Mèo', 200], [35, 'Mèo Khắp Nơi', 500], [46, 'Đủ Mặt Anh Tài', 1500]].map(([g, n, r], i) => A('o' + i, n, `Sở hữu ${g} giống mèo`, g, r, S => Object.keys(S.own).length)),
   ...[[1, 'Ngôi Sao Đầu', 100], [10, 'Dàn Sao', 500], [33, 'Dải Ngân Hà', 2500]].map(([g, n, r], i) => A('s' + i, n, `Nuôi ${g} giống mèo lên 5 sao`, g, r, S => Object.values(S.own).filter(x => x >= 5).length)),
   ...[[3, 'Thử Sức', 150], [6, 'Gan Lì', 400], [9, 'Sen Thép', 900], [12, 'Huyền Thoại Sống', 2500]].map(([g, n, r], i) => A('b_' + i, n, `Thắng một chuyến ở Bậc ${g}`, g, r, S => Math.max(0, ...Object.values(S.won)))),
   ...[[3, 'Đổi Gió', 200], [6, 'Hộp Nào Cũng Vừa', 800]].map(([g, n, r], i) => A('x' + i, n, `Thắng bằng ${g} loại hộp khác nhau`, g, r, S => Object.keys(S.won).length)),

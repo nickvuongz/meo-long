@@ -8,9 +8,11 @@ const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = a =
 export class Flock {
   constructor(api) { this.a = api; this.cats = []; this.ball = null; this.box = null; this.held = null; this.fishT = 0; this.ptr = { x: 400, y: 300 }; }
   spawn(room, S) {
-    this.rm = room; const ids = Object.keys(S.own), L = []; while (L.length < Math.min(9, ids.length)) { const i = pick(ids); if (!L.includes(i)) L.push(i); }
+    this.rm = room; const ids = Object.keys(S.own), L = ids.filter(i => BREED[i] && BREED[i].nha); // mèo nhà lúc nào cũng có mặt
+    while (L.length < Math.min(9, ids.length)) { const i = pick(ids); if (!L.includes(i)) L.push(i); }
     const y0 = room.y0, y1 = room.y1, cx = room.W / 2, D = S.decor, fl = room.fl, H = room.H, on = k => D[k] > 0; this.held = null;
     this.cats = L.map(b => { const t = BREED[b].t, r = 23 + t * 2; return { b, t, r, x: rnd(60, room.W - 60), y: rnd(y0, y1), c: new Float32Array(32).fill(r), v: new Float32Array(32), vx: 0, vy: 0, z: 0, st: 'sit', tm: rnd(.5, 4), seed: Math.random(), happy: 0, fish: 0, ang: 0, ph: 0, sp: 85, a: 1 }; });
+    { const v = this.a.view(), m = (v[0] + v[1]) / 2; this.cats.filter(p => BREED[p.b].nha).forEach((p, i) => { p.x = clamp(m + (i ? 44 : -44) + rnd(-8, 8), 60, room.W - 60); p.y = y0 + (y1 - y0) * .55; p.tm = rnd(3, 6); }); } // hai bé mèo nhà ngồi ngay giữa màn hình
     // chỗ dùng được: x, f (mặt đứng), d (độ sâu để xếp lớp), kiểu
     const P = this.spots = [{ id: 'sill', x: cx - 50, f: fl - 110, d: fl, k: 'watch', up: 1 }, { id: 'sill', x: cx + 50, f: fl - 110, d: fl, k: 'watch', up: 1 }];
     if (on('sofa')) P.push({ id: 'sofa', x: cx - 52, f: fl - 8, d: fl + 36, k: 'nap', up: 1 }, { id: 'sofa', x: cx + 24, f: fl - 8, d: fl + 36, k: 'nap', up: 1 });
@@ -46,7 +48,7 @@ export class Flock {
     const u = Math.random(), S = this.spots.filter(s => !s.by); if (u < .30) return this.walk(p, p.x + rnd(-210, 210), rnd(this.rm.y0, this.rm.y1)); if (u < .60 && S.length) return this.useSpot(p, pick(S)); if (u < .68 && this.box && !this.box.in) return this.inBox(p); if (u < .78 && this.ball && Math.abs(this.ball.x - p.x) < 320) { this.ball.hot = 5; p.st = 'hunt'; p.tm = rnd(4, 7); p.bc = 0; return; } p.st = u < .90 ? 'sleep' : 'sit'; p.tm = rnd(3, 8); }
   hop(p, dt, tx, ty, sp) { const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), k = sp / 85; p.ph += dt * 2.3 * Math.min(1.7, k); const h = p.ph % 1; let z = 0; if (h > .28 || k > 1.2) { const q = k > 1.2 ? h : (h - .28) / .72; z = Math.sin(q * Math.PI) * (k > 1.2 ? 15 : 22); const v = Math.min(d, sp * dt * (k > 1.2 ? 1 : 1.25)); if (d > 0) { p.x += dx / d * v; p.y += dy / d * v; } if (Math.abs(dx) > 2) p.flip = dx < 0; p.air = 1; } else if (p.air) { p.air = 0; this.land(p); } p.z = z; return d; }
   step(dt, t) {
-    const C = this.cats, rm = this.rm, a = this.a; this.pairT -= dt; if (this.pairT < 0) { this.pairT = rnd(3.5, 8); const F = C.filter(p => (p.st === 'sit' || p.st === 'walk') && !p.pair && !p.up && p.a > .5); if (F.length > 1) { const p = pick(F), q = F.filter(c => c !== p).sort((m, n) => Math.abs(m.x - p.x) - Math.abs(n.x - p.x))[0]; if (Math.abs(p.x - q.x) < 380) this.pairUp(p, q, pick(['tag', 'tag', 'kiss', 'groom', 'cuddle', 'tumble'])); } }
+    const C = this.cats, rm = this.rm, a = this.a; this.pairT -= dt; if (this.pairT < 0) { this.pairT = rnd(3.5, 8); const F = C.filter(p => (p.st === 'sit' || p.st === 'walk') && !p.pair && !p.up && p.a > .5); const N = F.filter(p => BREED[p.b].nha); if (N.length > 1 && Math.random() < .3) this.pairUp(N[0], N[1], pick(['cuddle', 'cuddle', 'kiss', 'groom', 'tag'])); else if (F.length > 1) { const p = pick(F), q = F.filter(c => c !== p).sort((m, n) => Math.abs(m.x - p.x) - Math.abs(n.x - p.x))[0]; if (Math.abs(p.x - q.x) < 380) this.pairUp(p, q, pick(['tag', 'tag', 'kiss', 'groom', 'cuddle', 'tumble'])); } }
     for (const p of C) { p.tm -= dt; p.happy -= dt; p.mood = ''; const s = p.st;
       if (s === 'held') { p.vy = 1500; p.vx = 0; p.ang += (clamp(this.vx * .0011, -.6, .6) + Math.sin(t * 9) * .05 - p.ang) * Math.min(1, dt * 9); this.vx *= .9; p.mood = 'wow'; continue; } p.vx = p.vy = 0; if (s !== 'spot' && s !== 'pair') p.ang *= Math.exp(-dt * 12);
       if (s === 'sit' || s === 'sleep') { p.z = 0; if (s === 'sleep') { p.mood = 'sleep'; } if (p.tm < 0) this.think(p); }
