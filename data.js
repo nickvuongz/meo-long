@@ -66,9 +66,18 @@ export const BREEDS = [
   { id: 'cauvong', t: 10, n: 'Cầu Vồng', q: 2, c: { b: '#ffffff', d: '#ff6b81', w: '#ffffff', p: 'rainbow' }, ab: ['grow', 1.5, 0.5] },
   { id: 'mattroi', t: 10, n: 'Mặt Trời', q: 3, c: { b: '#ffc531', d: '#ff7a1f', w: '#fff0b0', p: 'sun', a: 'rays' }, ab: ['heart', 100, 0] },
   { id: 'hoden', t: 10, n: 'Hố Đen', q: 3, c: { b: '#1f1a2c', d: '#ff9a3c', w: '#4a3d66', p: 'hole', e: '#ffb45a', dk: 1 }, ab: ['eat', 8, 2] },
+  // mèo vùng: hạ trùm Phiêu lưu để rước về, lên sao theo số sao gom được ở vùng đó
+  { id: 'nonla', t: 2, n: 'Nón Lá', q: 2, w: 1, c: { b: '#f0c48a', d: '#c98a4e', w: '#fff5e2', p: 'tabby', a: 'nonla', e: '#6fb84a' }, ab: ['drop', 12, 3] },
+  { id: 'muilen', t: 3, n: 'Cuộn Len', q: 2, w: 4, c: { b: '#f6d6e6', d: '#e39cc0', w: '#ffffff', p: 'tabby', a: 'pompom', e: '#b065d8' }, ab: ['time', 1, 0.3] },
+  { id: 'ninja', t: 4, n: 'Ninja Đêm', q: 2, w: 5, c: { b: '#5a5470', d: '#3d3850', w: '#8d86a6', p: 'tux', a: 'ninja', e: '#ffe25e', dk: 1 }, ab: ['shake', 14, 4] },
+  { id: 'daubep', t: 5, n: 'Đầu Bếp', q: 2, w: 0, c: { b: '#ffe6c2', d: '#eaa764', w: '#ffffff', p: 'calico', a: 'chef', e: '#58a6dd' }, ab: ['fish', 45, 8, 5] },
+  { id: 'lentuyet', t: 6, n: 'Mũ Len Tuyết', q: 2, w: 2, c: { b: '#eaf4ff', d: '#a9c4e0', w: '#ffffff', p: 'tabby', a: 'beanie', e: '#3f9fe8', f: 1 }, ab: ['pts', 40, 15] },
+  { id: 'thuyen', t: 7, n: 'Thuyền Trưởng', q: 2, w: 3, c: { b: '#9fb4cc', d: '#6a829e', w: '#f2f6fa', p: 'tabby', a: 'captain', e: '#ffb13d' }, ab: ['dropn', 2, 0.5] },
+  { id: 'mamoi', t: 8, n: 'Mầm Núi', q: 2, w: 6, c: { b: '#dff0c0', d: '#a4c878', w: '#fbfff0', p: 'solid', a: 'laf', e: '#3f9a5a', f: 1 }, ab: ['eat', 2, 0.5] },
+  { id: 'phihanh', t: 9, n: 'Phi Hành Gia', q: 3, w: 7, c: { b: '#ffffff', d: '#c3c9de', w: '#ffffff', p: 'cow', a: 'helmet', e: '#6a7dff' }, ab: ['rmult', 1.5, 0.5] },
 ];
 export const BREED = Object.fromEntries(BREEDS.map(b => [b.id, b]));
-export const DEFAULT_TEAM = BREEDS.filter(b => !b.q && !b.nha).map(b => b.id), NHA = BREEDS.filter(b => b.nha);
+export const DEFAULT_TEAM = BREEDS.filter(b => !b.q && !b.nha).map(b => b.id), NHA = BREEDS.filter(b => b.nha), VUNG = BREEDS.filter(b => b.w != null).sort((a, b) => a.w - b.w);
 export const START_TEAM = DEFAULT_TEAM.map((id, t) => (NHA.find(b => b.t === t) || { id }).id);
 const TEN = Object.fromEntries(NHA.map(b => [b.id, b.n]));
 export const cleanName = s => String(s || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -159,6 +168,10 @@ export const BOSSES = [
   { id: 'dien', n: 'Mất Điện', d: 'Tối om, chỉ thấy vùng quanh bé đang cầm và những đôi mắt.' },
   { id: 'dong', n: 'Mùa Rụng Lông', d: 'Lông xù lên, mọi bé to hơn 6% trong ải này.' },
   { id: 'thuy', n: 'Bác Sĩ Thú Y', d: 'Cả đàn sợ im re: không có combo trong ải này.' },
+  { id: 'tuyet', n: 'Bão Tuyết', d: 'Cứ 5 lượt thả, một bé bị đóng băng. Ghép ngay cạnh để rã băng.' },
+  { id: 'roi', n: 'Cuộn Len Rối', d: 'Cứ 6 lượt thả, hai bé bị len quấn. Ghép ngay cạnh để gỡ.' },
+  { id: 'song', n: 'Sóng Lớn', d: 'Cả cái hộp chòng chành như trên tàu, đàn mèo trượt qua trượt lại.' },
+  { id: 'giolua', n: 'Gió Lùa', d: 'Gió thổi đổi chiều liên tục, bé nhẹ bay xa hơn bạn nghĩ.' },
 ];
 export const BOSS = Object.fromEntries(BOSSES.map(b => [b.id, b]));
 
@@ -169,6 +182,12 @@ export const BOXES = [
   { id: 'lavabo', n: 'Bồn Rửa', d: 'Đáy cong, ai cũng trôi về giữa. Thêm 1 lần Lắc mỗi ải.', W: 410, H: 520, bowl: 1, f: k => { k.shake++; }, need: 9 },
   { id: 'chau', n: 'Chậu Đất Nung', d: 'Miệng rộng đáy hẹp. Thêm 1 lần Nhấc gáy mỗi ải, +0,5 hệ số.', W: 440, H: 500, slant: 62, f: k => { k.claw++; k.mult += 0.5; }, need: 13 },
   { id: 'balo', n: 'Ba Lô Phi Hành', d: 'Trọng lực yếu, rơi lững lờ. Combo giữ lâu thêm 0,8 giây.', W: 400, H: 510, g: 0.4, f: k => { k.cwin += 0.8; }, need: 17 },
+  // hộp mở bằng cách hạ trùm vùng tương ứng trong Phiêu lưu
+  { id: 'boncay', n: 'Bồn Cây', d: 'Có chậu hoa đứng giữa. Thêm 2 lượt thả mỗi ải, +0,4 hệ số.', W: 420, H: 500, skin: 'go', pegs: [[210, 300, 26]], f: k => { k.drops += 2; k.mult += 0.4; }, adv: 1 },
+  { id: 'khoang', n: 'Khoang Tàu', d: 'Chòng chành trên sóng. Bắt đầu với ×1,3 hệ số.', W: 410, H: 490, skin: 'tau', tilt: [0.15, 6], f: k => { k.x *= 1.3; }, adv: 3 },
+  { id: 'maydet', n: 'Máy Dệt', d: 'Một kệ trượt qua lại. Mỗi nấc combo cộng thêm 0,1.', W: 420, H: 500, skin: 'may', bars: [{ x1: 150, y1: 290, x2: 270, y2: 290, r: 9, mv: [95, 0, 6] }], f: k => { k.cstep += 0.1; }, adv: 4 },
+  { id: 'giotre', n: 'Giỏ Tre', d: 'Gió đổi chiều liên tục. Thêm 1 lần Lắc mỗi ải, +30% cá.', W: 410, H: 490, skin: 'tre', wind: [420, 6], f: k => { k.shake++; k.fish += 0.3; }, adv: 6 },
+  { id: 'khoangvt', n: 'Khoang Vũ Trụ', d: 'Trọng lực yếu, hai hố dịch chuyển. ×1,5 hệ số.', W: 420, H: 510, skin: 'tram', g: 0.6, por: [60, 300, 360, 170], f: k => { k.x *= 1.5; }, adv: 7 },
 ];
 export const BOX = Object.fromEntries(BOXES.map(b => [b.id, b]));
 
@@ -221,7 +240,25 @@ export const QUESTS = [
   { k: 'spare', d: n => `Qua ải khi còn dư ${n} lượt thả`, g: [6, 9, 12], r: 60 },
   { k: 'care', d: n => `Chăm bé mèo con ${n} lần`, g: [3, 5], r: 50 },
   { k: 'mix', d: n => `Bế mèo tới chơi với bạn hoặc đồ vật ở nhà ${n} lần`, g: [3, 5, 8], r: 45 },
+  { k: 'adv', d: n => `Qua ${n} màn Phiêu lưu`, g: [3, 5, 8], r: 60 },
+  { k: 'sao', d: n => `Gom ${n} ngôi sao mới ở Phiêu lưu`, g: [4, 7, 10], r: 65 },
+  { k: 'mini', d: n => `Chơi ${n} ván ở Góc trò chơi`, g: [2, 3, 5], r: 45 },
+  { k: 'link', d: n => `Nối ${n} bé ở trò Nối Đuôi`, g: [60, 120, 200], r: 55 },
+  { k: 'catch', d: n => `Bắt ${n} chú chuột ở trò Bắt Chuột`, g: [30, 60, 90], r: 55 },
+  { k: 'stack', d: n => `Xếp ${n} tầng ở trò Tháp Mèo`, g: [15, 30, 50], r: 50 },
 ];
+
+// Góc trò chơi: g mốc đồng, bạc, vàng; f cá cho mỗi điểm
+export const MINIS = [
+  { id: 'noi', n: 'Nối Đuôi', d: 'Vuốt nối từ 3 bé giống nhau nằm cạnh nhau. Nối dài thì thêm giờ, từ 6 bé ra bom len.', s: 'Vuốt nối, 60 giây', g: [2500, 5000, 9000], f: 0.009, c: '#ffb3d9' },
+  { id: 'nhay', n: 'Nhảy Lên Nóc', d: 'Kéo ngang để lái, mèo tự bật nhảy. Nhặt cá, tránh dưa leo và quạ, rơi trúng đầu chúng thì được thưởng.', s: 'Lái mèo lên cao', g: [300, 800, 1600], f: 0.05, c: '#9adcff', u: 'm' },
+  { id: 'chuot', n: 'Bắt Chuột', d: 'Chạm chuột thật nhanh. Chuột vàng đáng giá gấp năm. Đừng chạm mèo con và dưa leo.', s: 'Chạm nhanh, 45 giây', g: [400, 900, 1600], f: 0.045, c: '#b9e59a' },
+  { id: 'thap', n: 'Tháp Mèo', d: 'Chạm để thả bé đúng lúc, xếp càng cao càng tốt. Thả chuẩn 5 lần liền được thêm mạng.', s: 'Canh nhịp, xếp chồng', g: [150, 400, 900], f: 0.09, c: '#a9e6d4' },
+  { id: 'hanh', n: 'Hành Tinh Mèo', d: 'Trọng lực hút vào giữa. Xoay quanh hành tinh để thả bé, đừng để đàn mèo tràn ra khỏi vành.', s: 'Ghép quanh hành tinh', g: [800, 2500, 5500], f: 0.012, c: '#b9b2f5' },
+  { id: 'quan', n: 'Quán Cà Phê', d: 'Khách đặt bé theo cỡ và có giới hạn kiên nhẫn. Ghép đúng cỡ là bé tự ra với khách. Hụt 3 khách thì đóng quán.', s: 'Ghép theo đơn khách', g: [1000, 2500, 4500], f: 0.012, c: '#ffd08a' },
+];
+export const MINI = Object.fromEntries(MINIS.map(m => [m.id, m]));
+export const advStars = (S, w) => { let n = 0; const s = S.adv.s; for (const k in s) if (w == null || Math.floor((k - 1) / 15) === w) n += s[k]; return n; };
 
 // Thành tựu: v(S) trả về tiến độ, g mốc, r thưởng cá
 const A = (id, n, d, g, r, v) => ({ id, n, d, g, r, v });
@@ -232,7 +269,7 @@ export const ACHS = [
   ...[[4, 'Liên Hoàn', 40], [7, 'Dây Chuyền', 120], [10, 'Phản Ứng Hạt Nhân', 300], [15, 'Không Thể Dừng', 800]].map(([g, n, r], i) => A('c' + i, n, `Đạt combo ${g}`, g, r, S => S.st.combo)),
   ...[[8, 'Báo Gấm Ra Đời', 60], [9, 'Quý Tộc Ba Tư', 100], [10, 'Khổng Lồ Lông Xù', 180], [11, 'Chạm Tới Vũ Trụ', 400]].map(([g, n, r], i) => A('t' + i, n, `Tạo ra một bé cỡ ${g}`, g, r, S => S.st.maxT + 1)),
   ...[[1, 'Vụ Nổ Lớn', 600], [10, 'Đa Vũ Trụ', 1500]].map(([g, n, r], i) => A('b' + i, n, `Nhập hai bé cỡ 11 ${g} lần`, g, r, S => S.st.bang)),
-  ...[[16, 'Nhà Có Khách', 80], [24, 'Trại Mèo', 200], [35, 'Mèo Khắp Nơi', 500], [46, 'Đủ Mặt Anh Tài', 1500]].map(([g, n, r], i) => A('o' + i, n, `Sở hữu ${g} giống mèo`, g, r, S => Object.keys(S.own).length)),
+  ...[[16, 'Nhà Có Khách', 80], [24, 'Trại Mèo', 200], [35, 'Mèo Khắp Nơi', 500], [54, 'Đủ Mặt Anh Tài', 1500]].map(([g, n, r], i) => A('o' + i, n, `Sở hữu ${g} giống mèo`, g, r, S => Object.keys(S.own).length)),
   ...[[1, 'Ngôi Sao Đầu', 100], [10, 'Dàn Sao', 500], [33, 'Dải Ngân Hà', 2500]].map(([g, n, r], i) => A('s' + i, n, `Nuôi ${g} giống mèo lên 5 sao`, g, r, S => Object.values(S.own).filter(x => x >= 5).length)),
   ...[[3, 'Thử Sức', 150], [6, 'Gan Lì', 400], [9, 'Sen Thép', 900], [12, 'Huyền Thoại Sống', 2500]].map(([g, n, r], i) => A('b_' + i, n, `Thắng một chuyến ở Bậc ${g}`, g, r, S => Math.max(0, ...Object.values(S.won)))),
   ...[[3, 'Đổi Gió', 200], [6, 'Hộp Nào Cũng Vừa', 800]].map(([g, n, r], i) => A('x' + i, n, `Thắng bằng ${g} loại hộp khác nhau`, g, r, S => Object.keys(S.won).length)),
@@ -242,6 +279,10 @@ export const ACHS = [
   ...[[5000, 'Thư Thái', 60], [15000, 'Thiền Sư', 250], [40000, 'Tâm Như Nước', 800]].map(([g, n, r], i) => A('z' + i, n, `Đạt ${g.toLocaleString('vi-VN')} điểm ở chế độ Thư giãn`, g, r, S => S.st.zen)),
   ...[[1, 'Thêm Ván Nữa Thôi', 50], [10, 'Ủa Trời Sáng Rồi', 400], [40, 'Bốn Mươi Giờ', 2000]].map(([g, n, r], i) => A('h' + i, n, `Chơi ${g} giờ`, g, r, S => Math.floor(S.sec / 360) / 10)),
   ...[[3, 'Bạn Thân Bốn Chân', 80], [8, 'Hiểu Nhau Từng Tiếng Meo', 300], [15, 'Người Một Nhà', 1000]].map(([g, n, r], i) => A('p' + i, n, `Thân thiết cấp ${g} với bé mèo con`, g, r, S => S.pet ? S.pet.lv : 0)),
+  ...[[15, 'Rời Bếp', 150], [60, 'Nửa Vòng Trái Đất', 600], [120, 'Chạm Tới Các Vì Sao', 3000]].map(([g, n, r], i) => A('a' + i, n, `Qua ${g} màn Phiêu lưu`, g, r, S => Math.min(120, S.adv.max - 1))),
+  ...[[60, 'Gom Sao', 300], [180, 'Túi Đầy Sao', 1200], [360, 'Trọn Dải Ngân Hà', 6000]].map(([g, n, r], i) => A('g' + i, n, `Gom ${g} ngôi sao Phiêu lưu`, g, r, S => advStars(S))),
+  ...[[10, 'Vượt Bản Đồ', 400], [50, 'Kẻ Lang Thang', 1500], [150, 'Không Biên Giới', 5000]].map(([g, n, r], i) => A('v' + i, n, `Qua ${g} màn ở Vùng Vô Tận`, g, r, S => Math.max(0, S.adv.max - 121))),
+  ...[[6, 'Thử Cho Biết', 150], [12, 'Tay Chơi', 500], [18, 'Vua Trò Chơi', 2000]].map(([g, n, r], i) => A('k' + i, n, `Nhận ${g} huy chương ở Góc trò chơi`, g, r, S => MINIS.reduce((a, m) => a + (S.mini[m.id] ? S.mini[m.id].m : 0), 0))),
 ];
 
 export const xpNeed = lv => Math.round(40 + 22 * Math.pow(lv, 1.22));
